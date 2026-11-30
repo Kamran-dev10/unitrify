@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { CONTACT_EMAIL, SITE_NAME } from "@/lib/config";
-import { CONVERTER_GROUPS, ALL_CONVERTERS_PAGE } from "@/lib/groups";
-import { getPage, pageUrl } from "@/lib/pages";
-import { TOOL_PAGES, toolPageUrl } from "@/lib/tools";
+import { ALL_CONVERTERS_PAGE, groupPath } from "@/lib/groups";
+import { keyPages } from "@/lib/popular";
 
 // The year is read once at build time and cached, so the footer stays static.
 async function getYear() {
@@ -12,22 +11,17 @@ async function getYear() {
   return new Date().getFullYear();
 }
 
-// The six most useful pair pages. URLs come from the page data, so a link can never point to a missing page.
-function popularLinks() {
-  const pair = (category, slug, label) => {
-    const p = getPage(category, slug);
-    return p && { href: pageUrl(p), label };
-  };
-  const usdPkr = TOOL_PAGES.find((p) => p.slug === "usd-to-pkr");
-  return [
-    pair("weight", "kg-to-lbs", "kg to lbs"),
-    pair("length", "cm-to-inch", "cm to inches"),
-    pair("zameen", "marla-to-sq-ft", "marla to sq ft"),
-    usdPkr && { href: toolPageUrl(usdPkr), label: "USD to PKR" },
-    pair("temperature", "celsius-to-fahrenheit", "Celsius to Fahrenheit"),
-    pair("speed", "mph-to-kph", "mph to km/h"),
-  ].filter(Boolean);
-}
+// Only the main list and the everyday groups and hubs: the niche groups are one
+// click away on /converters, so they do not get a link from every page.
+const CONVERTER_LINKS = [
+  { href: ALL_CONVERTERS_PAGE.path, label: "All converters", strong: true },
+  { href: groupPath("common"), label: "Everyday units" },
+  { href: groupPath("land"), label: "Pakistani land" },
+  { href: "/length", label: "Length" },
+  { href: "/weight", label: "Weight" },
+  { href: "/temperature", label: "Temperature" },
+  { href: "/currency-converter", label: "Currency" },
+];
 
 const COMPANY_LINKS = [
   { href: "/about", label: "About" },
@@ -57,14 +51,25 @@ function Column({ title, links }) {
 
 export default async function Footer() {
   const year = await getYear();
-  const converters = [
-    ...CONVERTER_GROUPS.map((g) => ({ href: g.path, label: g.name })),
-    { href: ALL_CONVERTERS_PAGE.path, label: "All converters", strong: true },
-  ];
 
   return (
     <footer className="mt-20 border-t border-line bg-subtle">
       <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-12">
+        <nav aria-labelledby="footer-popular" className="mb-10 border-b border-line pb-10">
+          <h2 id="footer-popular" className="text-sm font-semibold text-ink">
+            Popular
+          </h2>
+          <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-4">
+            {keyPages().map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className={linkClass}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <div className="grid gap-10 md:grid-cols-[1fr_2.3fr]">
           <div className="max-w-xs">
             <p className="flex items-baseline gap-2">
@@ -86,9 +91,8 @@ export default async function Footer() {
             </a>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
-            <Column title="Converters" links={converters} />
-            <Column title="Popular" links={popularLinks()} />
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8">
+            <Column title="Converters" links={CONVERTER_LINKS} />
             <Column title="Company" links={COMPANY_LINKS} />
           </nav>
         </div>

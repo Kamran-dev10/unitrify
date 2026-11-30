@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CATEGORIES, getCategory, categoryHeadings } from "@/lib/categories";
 import { PAGES, POPULAR_SIZE_PAGES } from "@/lib/pages";
+import { byPopularity } from "@/lib/popular";
 import { buildMetadata } from "@/lib/seo";
 import { groupCrumbFor, getGroup } from "@/lib/groups";
 import { categoryData } from "@/lib/category-data";
@@ -53,7 +54,8 @@ export default async function CategoryPage({ params }) {
   const c = getCategory(category);
   if (!c) notFound();
 
-  const pairPages = PAGES.filter((p) => p.category === c.id && p.tool !== "plot-size");
+  // Every pair page of this category, most popular first (lib/popular.js).
+  const pairPages = byPopularity(PAGES.filter((p) => p.category === c.id && p.tool !== "plot-size"));
   const faqs = c.faqs ?? [];
   const extra = EXTRA_TOOLS[c.id];
   // Only this category's units go to the browser.

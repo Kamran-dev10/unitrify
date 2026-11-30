@@ -328,6 +328,38 @@ test("footer: brand, three link columns and the bottom bar", async ({ page }) =>
   await expectNoHorizontalScroll(page);
 });
 
+// The 20 key pages: footer "Popular", homepage main, and first on their hubs.
+const KEY_HREFS = [
+  "/weight/kg-to-lbs", "/weight/lbs-to-kg", "/length/cm-to-inch", "/length/inch-to-cm", "/length/feet-to-cm",
+  "/length/cm-to-feet", "/length/meter-to-feet", "/length/km-to-miles", "/length/miles-to-km",
+  "/temperature/celsius-to-fahrenheit", "/temperature/fahrenheit-to-celsius", "/volume/cups-to-ml",
+  "/weight/ounces-to-grams", "/data-storage/gb-to-tb", "/speed/mph-to-kph", "/pressure/psi-to-bar",
+  "/currency-converter/usd-to-pkr", "/zameen/marla-to-sq-ft", "/zameen/kanal-to-marla", "/zameen/sq-ft-to-marla",
+];
+const hrefsIn = (locator) => locator.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+
+test("key pages: in the footer and the homepage main; footer skips niche groups", async ({ page }) => {
+  await open(page, "/");
+  const footerHrefs = await hrefsIn(page.getByRole("contentinfo"));
+  const mainHrefs = await hrefsIn(page.getByRole("main"));
+  for (const href of KEY_HREFS) {
+    expect(footerHrefs, `footer ${href}`).toContain(href);
+    expect(mainHrefs, `main ${href}`).toContain(href);
+  }
+  for (const niche of ["/converters/magnetism", "/converters/light", "/converters/fluids", "/converters/other"]) {
+    expect(footerHrefs).not.toContain(niche);
+  }
+  expect(footerHrefs).toContain("/converters");
+  await expectNoHorizontalScroll(page);
+});
+
+test("category hubs list every pair page, most popular first", async ({ page }) => {
+  await open(page, "/length");
+  const hrefs = (await hrefsIn(page.getByRole("main"))).filter((h) => h.startsWith("/length/"));
+  expect([...new Set(hrefs)].slice(0, 3)).toEqual(["/length/cm-to-inch", "/length/inch-to-cm", "/length/feet-to-cm"]);
+  expect(new Set(hrefs).size).toBe(20);
+});
+
 test("simple pages share one layout and do not overflow", async ({ page }) => {
   for (const path of ["/about", "/how-we-verify", "/contact", "/privacy-policy"]) {
     await open(page, path);

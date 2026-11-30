@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE_NAME } from "@/lib/config";
 import { getPageBySlug, pageUrl } from "@/lib/pages";
+import { TOOL_PAGES, toolPageUrl } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { SITE_PAGES } from "@/lib/site-pages";
 import { CONVERTER_GROUPS, ALL_CONVERTERS_PAGE } from "@/lib/groups";
@@ -28,7 +29,8 @@ const POPULAR = [
   { icon: "plot-size-calculator", slug: "plot-size-calculator", name: "Plot size calculator", hint: "Length × width in marla" },
 ];
 
-// "Common conversions": each pair next to its reverse.
+// "Common conversions": each pair next to its reverse. Every key page in
+// lib/popular.js is in this list (an e2e test checks the homepage main).
 const COMMON_PAIRS = [
   ["cm-to-inch", "inch-to-cm"],
   ["mm-to-inches", "inches-to-mm"],
@@ -45,10 +47,23 @@ const COMMON_PAIRS = [
   ["litre-to-gallon", "gallons-to-liters"],
   ["ml-to-cup", "cups-to-ml"],
   ["mph-to-kph", "kph-to-mph"],
+  ["gb-to-tb", "tb-to-gb"],
+  ["psi-to-bar", "bar-to-psi"],
   ["acres-to-square-feet", "square-feet-to-acres"],
   ["radians-to-degrees", "degrees-to-radians"],
   ["hp-to-kw", "kw-to-hp"],
+  ["marla-to-sq-ft", "sq-ft-to-marla"],
+  ["kanal-to-marla", "marla-to-kanal"],
+  ["usd-to-pkr", "sar-to-pkr"],
 ];
+
+// A pair page or a currency page, as { slug, h1, href }.
+function linkFor(slug) {
+  const p = getPageBySlug(slug);
+  if (p) return { slug, h1: p.h1, href: pageUrl(p) };
+  const t = TOOL_PAGES.find((x) => x.slug === slug);
+  return t ? { slug, h1: t.h1, href: toolPageUrl(t) } : null;
+}
 
 // Cards stretch to the tallest card in their row; content starts at the top.
 const cardClass =
@@ -60,7 +75,7 @@ const linkClass = "text-ink transition-colors hover:text-accent";
 
 export default function Home() {
   const popular = POPULAR.map((p) => ({ ...p, href: p.href ?? pageUrl(getPageBySlug(p.slug)) }));
-  const pairs = COMMON_PAIRS.map((row) => row.map(getPageBySlug)).filter((row) => row.every(Boolean));
+  const pairs = COMMON_PAIRS.map((row) => row.map(linkFor)).filter((row) => row.every(Boolean));
 
   return (
     // data-page="home" hides the header search box here (see globals.css); the hero has one.
@@ -99,10 +114,10 @@ export default function Home() {
         <ul className="mt-4 divide-y divide-line rounded-card border border-line bg-surface shadow-card">
           {pairs.map(([a, b]) => (
             <li key={a.slug} className="grid grid-cols-2 gap-4 px-5 py-1">
-              <Link href={pageUrl(a)} className={`${linkClass} flex min-h-11 items-center`}>
+              <Link href={a.href} className={`${linkClass} flex min-h-11 items-center`}>
                 {a.h1}
               </Link>
-              <Link href={pageUrl(b)} className={`${linkClass} flex min-h-11 items-center`}>
+              <Link href={b.href} className={`${linkClass} flex min-h-11 items-center`}>
                 {b.h1}
               </Link>
             </li>
