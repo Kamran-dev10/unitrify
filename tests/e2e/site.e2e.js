@@ -328,10 +328,11 @@ test("footer: brand, three link columns and the bottom bar", async ({ page }) =>
   await expectNoHorizontalScroll(page);
 });
 
-// The 20 key pages: footer "Popular", homepage main, and first on their hubs.
+// The 22 key pages: footer "Popular", homepage main, and first on their hubs.
 const KEY_HREFS = [
   "/weight/kg-to-lbs", "/weight/lbs-to-kg", "/length/cm-to-inch", "/length/inch-to-cm", "/length/feet-to-cm",
   "/length/cm-to-feet", "/length/meter-to-feet", "/length/km-to-miles", "/length/miles-to-km",
+  "/length/cm-to-m", "/length/m-to-cm",
   "/temperature/celsius-to-fahrenheit", "/temperature/fahrenheit-to-celsius", "/volume/cups-to-ml",
   "/weight/ounces-to-grams", "/data-storage/gb-to-tb", "/speed/mph-to-kph", "/pressure/psi-to-bar",
   "/currency-converter/usd-to-pkr", "/zameen/marla-to-sq-ft", "/zameen/kanal-to-marla", "/zameen/sq-ft-to-marla",

@@ -75,7 +75,7 @@ Colours are defined as theme tokens in `app/globals.css`. Use the tokens
 - Currency: `lib/currency-rates.js` fetches open.er-api.com in `"use cache"` once per 24 h; runtime failure keeps last good page; build failure shows a message, retries hourly. Never hand-write rates; `RatesAttribution` on every rates page.
 - Dynamic routes use `ensureStatic = "navigation"` + `instant = false` (real 404s, fully prerendered).
 - Keyword rule: primary in title or h1, once in the description; 2-4 secondary; primary unique. Titles < 60 (`buildTitle`), descriptions 110-155, unique.
-- Key pages: `lib/popular.js` (20 most-searched pages → footer "Popular", homepage, `byPopularity` order on category hubs). Footer "Converters" links only /converters + everyday groups/hubs.
+- Key pages: `lib/popular.js` (22 most-searched pages → footer "Popular", homepage, `byPopularity` order on category hubs). Footer "Converters" links only /converters + everyday groups/hubs.
 - Related rule: same category first, then same group, then `"/<category>"`; never an unrelated category.
 - Tests: `npm test` (Vitest, `tests/*.test.js`; `reference.test.js` is an independent NIST table for every unit). `npm run test:e2e` builds and runs Playwright (`tests/e2e/*.e2e.js`, desktop 1280px + phone 375px). Open findings and decisions: `REVIEW.md`.
 - Client components never import the unit registry: pages pass `categoryData(id)` (`lib/category-data.js`) and components use `lib/engine.js`.

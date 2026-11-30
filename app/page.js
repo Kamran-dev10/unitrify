@@ -36,6 +36,7 @@ const COMMON_PAIRS = [
   ["mm-to-inches", "inches-to-mm"],
   ["mm-to-cm", "cm-to-mm"],
   ["meter-to-feet", "feet-to-meters"],
+  ["cm-to-m", "m-to-cm"],
   ["feet-to-cm", "cm-to-feet"],
   ["inches-to-feet", "feet-to-inches"],
   ["meters-to-yards", "yards-to-meters"],
