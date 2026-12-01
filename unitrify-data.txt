@@ -1,0 +1,2929 @@
+﻿
+===== FILE: lib/config.js =====
+export const SITE_NAME = "Unitrify";
+
+// The one contact email, shown on /contact and in the Organization JSON-LD.
+export const CONTACT_EMAIL = "info@unitrify.com";
+
+// Set NEXT_PUBLIC_SITE_URL to the real domain when deploying,
+// e.g. NEXT_PUBLIC_SITE_URL=https://www.example.com (no trailing slash).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
+
+
+===== FILE: lib/categories.js =====
+// Category pages (/{id}): SEO text and FAQs for each unit category.
+// The unit data itself (name, group, intro, units) lives in lib/categories/
+// and is merged in below, so CATEGORIES has everything a page needs.
+//
+// This file is only used on the server, so FAQ text never ships to the
+// browser with the converter code.
+
+import { UNIT_CATEGORIES, getCategoryUnits } from "./categories/index.js";
+import { convert, formatResult } from "./convert.js";
+import { categoryDepth } from "./page-depth.js";
+
+// n(1, "rpm", "rad-s", "angular-velocity") -> "0.1047" (numbers always come from the engine)
+const n = (value, from, to, category) => formatResult(convert(value, from, to, category));
+
+const PAGE_CONTENT = {
+  zameen: {
+    updated: "2026-11-20",
+    h1: "Pakistani Land Unit Converter",
+    metaDescription:
+      "Free Pakistani land unit converter for marla, kanal, acre, murabba, square feet and square yards, with all three marla standards and a plot calculator.",
+    faqs: [
+      {
+        question: "What is the difference between marla and kanal?",
+        answer:
+          "A kanal is 20 marla. The marla itself can be 272.25, 250 or 225 sq ft, so 1 kanal is 5,445, 5,000 or 4,500 sq ft.",
+      },
+      {
+        question: "Which marla size do these converters use?",
+        answer:
+          "The 272.25 sq ft revenue marla by default. You can switch to a 250 or 225 sq ft marla with the marla size buttons.",
+      },
+      {
+        question: "How many kanal are in an acre?",
+        answer:
+          "8 kanal with the 272.25 sq ft marla. With a 250 sq ft marla it is 8.712 kanal, and with a 225 sq ft marla it is 9.68 kanal.",
+      },
+    ],
+  },
+  length: {
+    h1: "Length Converter",
+    metaDescription:
+      "Free length converters: cm to inches, inches to cm, feet and inches to cm for height, meters to feet and km to miles, each with a table and FAQs.",
+    faqs: [
+      { question: "How many centimeters are in an inch?", answer: "Exactly 2.54 centimeters." },
+      { question: "How many feet are in a meter?", answer: "About 3.2808 feet." },
+      { question: "How many kilometers are in a mile?", answer: "About 1.6093 kilometers (exactly 1.609344)." },
+    ],
+  },
+  weight: {
+    h1: "Weight Converter",
+    metaDescription:
+      "Free weight converters: kg to lbs, lbs to kg and grams to kg, plus tola to gram and maund to kg for Pakistan. Each has a converter, table and FAQs.",
+    faqs: [
+      { question: "How many pounds are in a kilogram?", answer: "About 2.2046 pounds." },
+      { question: "How many grams is 1 tola?", answer: "About 11.6638 grams." },
+      { question: "How many kilograms is a maund?", answer: "These converters use the Pakistani maund of 40 kg." },
+    ],
+  },
+  temperature: {
+    h1: "Temperature Converter",
+    metaDescription:
+      "Â°F = Â°C Ã— 1.8 + 32. Free temperature converters for Celsius to Fahrenheit and Fahrenheit to Celsius, each with the formula, a table and FAQs.",
+    faqs: [
+      { question: "How do I convert Celsius to Fahrenheit?", answer: "Multiply by 1.8 and add 32. For example, 100 Â°C Ã— 1.8 + 32 = 212 Â°F." },
+      { question: "What is absolute zero in Celsius?", answer: "0 K, which is âˆ’273.15 Â°C." },
+      { question: "At what temperature are Celsius and Fahrenheit the same?", answer: "At âˆ’40: âˆ’40 Â°C is exactly âˆ’40 Â°F." },
+    ],
+  },
+  area: {
+    h1: "Area Converter",
+    metaDescription:
+      "Free area converters: square feet to square meters and gaz (square yards) to square feet. For marla and kanal, see our land unit converters.",
+    faqs: [
+      { question: "How many square feet are in a square meter?", answer: "About 10.7639 square feet." },
+      { question: "How many square feet are in an acre?", answer: "Exactly 43,560 square feet." },
+      { question: "How many acres are in a hectare?", answer: "About 2.4711 acres." },
+    ],
+  },
+  volume: {
+    h1: "Volume Converter",
+    metaDescription:
+      "Free volume converters: liters to US and UK gallons, and milliliters to US cups. Each page has an instant converter, a conversion table and FAQs.",
+    faqs: [
+      { question: "How many liters are in a US gallon?", answer: "About 3.7854 liters." },
+      {
+        question: "What is the difference between a US and a UK gallon?",
+        answer: "The UK (imperial) gallon is bigger: about 4.5461 liters, compared with about 3.7854 liters for a US gallon.",
+      },
+      { question: "How many milliliters are in a US cup?", answer: "About 236.5882 milliliters." },
+    ],
+  },
+  "volume-dry": {
+    h1: "Dry Volume Converter",
+    metaDescription:
+      "1 US bushel = 35.2391 liters. Dry volume converter for US and UK bushels, pecks, dry pints, dry quarts and liters, with a full table and FAQs.",
+    faqs: [
+      { question: "How many liters are in a US bushel?", answer: "About 35.2391 liters." },
+      {
+        question: "Is a UK bushel the same as a US bushel?",
+        answer: "No. A UK (imperial) bushel is 36.36872 liters, while a US bushel is about 35.2391 liters.",
+      },
+      {
+        question: "Is a US dry pint the same as a US liquid pint?",
+        answer: "No. A US dry pint is about 0.5506 liters, while a US liquid pint is about 0.4732 liters.",
+      },
+    ],
+  },
+  pressure: {
+    h1: "Pressure Converter",
+    metaDescription:
+      "1 bar = 14.5038 psi. Pressure converter for psi, bar, kPa, MPa, atmospheres, torr, mmHg and inHg, with an all-units table and FAQs.",
+    faqs: [
+      { question: "How many psi is 1 bar?", answer: "About 14.5038 psi." },
+      {
+        question: "What is standard atmospheric pressure?",
+        answer: "1 standard atmosphere is 101,325 Pa, which is 1.01325 bar, about 14.6959 psi, or exactly 760 torr.",
+      },
+      {
+        question: "Are torr and mmHg the same?",
+        answer:
+          "Almost. 1 torr is 101,325 Ã· 760 Pa (about 133.3224 Pa) and 1 mmHg is about 133.3224 Pa too; they differ by less than one part in a million.",
+      },
+    ],
+  },
+  energy: {
+    h1: "Energy Converter",
+    metaDescription:
+      "1 kWh = 3.6 MJ = 3,412.14 BTU. Energy converter for joules, kWh, calories, kilocalories, BTU, therms and electronvolts, with a table and FAQs.",
+    faqs: [
+      { question: "How many joules are in a kilowatt-hour?", answer: "Exactly 3,600,000 joules (3.6 MJ)." },
+      {
+        question: "Is a food Calorie the same as a kilocalorie?",
+        answer: "Yes. The Calorie on food labels is 1 kilocalorie, which is 4,184 joules.",
+      },
+      { question: "How many BTU are in a kilowatt-hour?", answer: "About 3,412.1416 BTU." },
+    ],
+  },
+  power: {
+    updated: "2026-11-20",
+    h1: "Power Converter",
+    metaDescription:
+      "1 horsepower = 745.7 W. Power converter for watts, kilowatts, horsepower, BTU per hour and tons of refrigeration, with a full table and FAQs.",
+    faqs: [
+      {
+        question: "How many watts is 1 horsepower?",
+        answer: "Mechanical horsepower is about 745.6999 W. Metric horsepower (PS) is about 735.4988 W.",
+      },
+      { question: "How many BTU per hour is 1 kW?", answer: "About 3,412.1416 BTU/h." },
+      {
+        question: "What is a ton of refrigeration?",
+        answer: "A cooling rate of 12,000 BTU per hour, which is about 3,516.8528 W (3.5169 kW).",
+      },
+    ],
+  },
+  force: {
+    h1: "Force Converter",
+    metaDescription:
+      "1 kgf = 9.80665 N. Force converter for newtons, kilonewtons, kilogram-force, pound-force, ounce-force, dynes and poundals, with a table and FAQs.",
+    faqs: [
+      { question: "How many newtons is 1 kilogram-force?", answer: "Exactly 9.80665 newtons." },
+      { question: "How many newtons is 1 pound-force?", answer: "About 4.4482 newtons." },
+      {
+        question: "What is the difference between a kilogram and a kilogram-force?",
+        answer:
+          "A kilogram measures mass. A kilogram-force is the weight of 1 kg under standard gravity (9.80665 m/sÂ²), so it is a force.",
+      },
+    ],
+  },
+  time: {
+    h1: "Time Converter",
+    metaDescription:
+      "1 day = 86,400 seconds. Time converter for nanoseconds, seconds, minutes, hours, days, weeks, average months and years, with a table and FAQs.",
+    faqs: [
+      { question: "How many seconds are in a day?", answer: "86,400 seconds (24 Ã— 60 Ã— 60)." },
+      {
+        question: "Why is a month 30.436875 days here?",
+        answer:
+          "Real months have 28 to 31 days, so this converter uses the average Gregorian month: 365.2425 days Ã· 12 = 30.436875 days.",
+      },
+      { question: "How many hours are in a week?", answer: "168 hours (7 Ã— 24)." },
+    ],
+  },
+  speed: {
+    h1: "Speed Converter",
+    metaDescription:
+      "60 mph = 96.5606 km/h. Speed converter for km/h, mph, m/s, knots, feet per second and the speed of light, with an all-units table and FAQs.",
+    faqs: [
+      { question: "How do I convert km/h to m/s?", answer: "Divide by 3.6. For example, 90 km/h Ã· 3.6 = 25 m/s." },
+      { question: "How many km/h is 1 knot?", answer: "Exactly 1.852 km/h, because 1 knot is 1 nautical mile (1,852 m) per hour." },
+      {
+        question: "Why is there no Mach converter?",
+        answer: "Mach compares a speed with the speed of sound, which changes with air temperature, so it has no single fixed value.",
+      },
+    ],
+  },
+  angle: {
+    h1: "Angle Converter",
+    metaDescription:
+      "180Â° = Ï€ radians. Angle converter for degrees, radians, gradians, arcminutes, arcseconds, turns and mils, with an all-units table and FAQs.",
+    faqs: [
+      { question: "How many degrees are in a radian?", answer: "180 Ã· Ï€, which is about 57.2958 degrees." },
+      { question: "What is a gradian?", answer: "1/400 of a full turn, so a right angle is exactly 100 gradians." },
+      {
+        question: "Is a milliradian the same as a NATO mil?",
+        answer: "No. A milliradian is 1/1000 of a radian (about 6,283.19 per turn); a NATO mil is exactly 1/6400 of a turn.",
+      },
+    ],
+  },
+  "fuel-consumption": {
+    h1: "Fuel Consumption Converter",
+    metaDescription:
+      "30 mpg (US) = 7.8405 L/100 km. Fuel consumption converter for L/100 km, km/L and US or UK miles per gallon, with a full table and FAQs.",
+    faqs: [
+      {
+        question: "How do I convert mpg to L/100 km?",
+        answer: "Divide 235.2146 by the US mpg, or 282.4809 by the UK mpg. For example, 235.2146 Ã· 30 mpg (US) = 7.8405 L/100 km.",
+      },
+      {
+        question: "Why does a higher mpg mean a lower L/100 km?",
+        answer: "mpg and km/L measure distance per fuel (higher is better), while L/100 km measures fuel per distance (lower is better).",
+      },
+      {
+        question: "Is UK mpg the same as US mpg?",
+        answer: "No. A UK gallon is about 20% bigger than a US gallon, so the same car shows a higher mpg figure in UK gallons.",
+      },
+    ],
+  },
+  "data-storage": {
+    h1: "Data Storage Converter",
+    metaDescription:
+      "1 TB = 931.32 GiB. Data storage converter for bits, bytes, decimal kB, MB, GB, TB and binary KiB, MiB, GiB, TiB, with a table and FAQs.",
+    faqs: [
+      {
+        question: "Why does a 1 TB drive show about 931 GB?",
+        answer:
+          "The drive maker counts 1 TB as 10Â¹Â² bytes. Many computers count in binary GiB (1,073,741,824 bytes each), which gives about 931.3226 GiB, often labelled \"GB\".",
+      },
+      { question: "How many bits are in a byte?", answer: "8 bits." },
+      {
+        question: "What is the difference between MB and MiB?",
+        answer: "1 MB is 1,000,000 bytes (decimal). 1 MiB is 1,048,576 bytes (binary, 1024 Ã— 1024).",
+      },
+    ],
+  },
+  // ---------------------------------------------------------- ENGINEERING
+  "angular-velocity": {
+    h1: "Angular Velocity Converter",
+    metaDescription: `1 rpm = ${n(1, "rpm", "rad-s", "angular-velocity")} rad/s. Angular velocity converter for rpm, rad/s, degrees per second and revolutions per second, with a table and FAQs.`,
+    faqs: [
+      { question: "How many rad/s is 1 rpm?", answer: `1 rpm is about ${n(1, "rpm", "rad-s", "angular-velocity")} rad/s, because one revolution is 2Ï€ radians and a minute is 60 seconds.` },
+      { question: "How many revolutions per second is 3,000 rpm?", answer: `3,000 rpm is ${n(3000, "rpm", "rev-s", "angular-velocity")} revolutions per second.` },
+      { question: "Is rpm the same as hertz?", answer: "Not quite. 1 revolution per second (1 Hz of rotation) is 60 rpm." },
+    ],
+  },
+  acceleration: {
+    h1: "Acceleration Converter",
+    metaDescription: "1 g = 9.80665 m/sÂ² exactly. Acceleration converter for g-force, m/sÂ², ft/sÂ², Gal and km/h per second, with an all-units table and quick FAQs.",
+    faqs: [
+      { question: "What is 1 g in m/sÂ²?", answer: "Exactly 9.80665 m/sÂ², the value of standard gravity." },
+      { question: "How many g is 0 to 100 km/h in 5 seconds?", answer: `That is 20 km/h per second on average, about ${n(20, "kmh-s", "m-s2", "acceleration")} m/sÂ² or ${n(20, "kmh-s", "g", "acceleration")} g.` },
+      { question: "What is a Gal?", answer: "1 Gal is 1 centimeter per second squared (0.01 m/sÂ²). It is used in geophysics to measure small changes in gravity." },
+    ],
+  },
+  "angular-acceleration": {
+    h1: "Angular Acceleration Converter",
+    metaDescription: `1 rpm/s = ${n(1, "rpm-s", "rad-s2", "angular-acceleration")} rad/sÂ². Angular acceleration converter for rad/sÂ², degrees per second squared, rpm per second and rev/sÂ², with FAQs.`,
+    faqs: [
+      { question: "How many rad/sÂ² is 1 rpm per second?", answer: `1 rpm/s is about ${n(1, "rpm-s", "rad-s2", "angular-acceleration")} rad/sÂ².` },
+      { question: "How many rad/sÂ² is 1 rev/sÂ²?", answer: `1 rev/sÂ² is 2Ï€, about ${n(1, "rev-s2", "rad-s2", "angular-acceleration")} rad/sÂ².` },
+      { question: "How do I work out angular acceleration?", answer: `Divide the change in speed by the time. 0 to 600 rpm in 2 seconds is 300 rpm/s, about ${n(300, "rpm-s", "rad-s2", "angular-acceleration")} rad/sÂ².` },
+    ],
+  },
+  density: {
+    h1: "Density Converter",
+    metaDescription: `1 g/cmÂ³ = 1,000 kg/mÂ³ = ${n(1, "g-cm3", "lb-ft3", "density")} lb/ftÂ³. Density converter for metric and imperial units, with an all-units table and quick FAQs.`,
+    faqs: [
+      { question: "What is the density of water?", answer: "About 1 g/cmÂ³ (1,000 kg/mÂ³) near 4 Â°C, and very slightly less at room temperature." },
+      { question: "Are g/cmÂ³ and g/mL the same?", answer: "Yes. 1 cmÂ³ is exactly 1 mL, so 1 g/cmÂ³ = 1 g/mL = 1 kg/L." },
+      { question: "How many lb/ftÂ³ is 1,000 kg/mÂ³?", answer: `1,000 kg/mÂ³ is about ${n(1000, "kg-m3", "lb-ft3", "density")} lb/ftÂ³.` },
+    ],
+  },
+  "specific-volume": {
+    h1: "Specific Volume Converter",
+    metaDescription: `1 ftÂ³/lb = ${n(1, "ft3-lb", "m3-kg", "specific-volume")} mÂ³/kg. Specific volume converter for mÂ³/kg, L/kg, cmÂ³/g, ftÂ³/lb and US gal/lb, with a table and quick FAQs.`,
+    faqs: [
+      { question: "What is specific volume?", answer: "The volume taken up by one unit of mass. It is the inverse of density." },
+      { question: "How do I get specific volume from density?", answer: "Divide 1 by the density. Water at about 1,000 kg/mÂ³ has a specific volume of about 0.001 mÂ³/kg." },
+      { question: "How many mÂ³/kg is 1 ftÂ³/lb?", answer: `1 ftÂ³/lb is about ${n(1, "ft3-lb", "m3-kg", "specific-volume")} mÂ³/kg.` },
+    ],
+  },
+  "moment-of-inertia": {
+    h1: "Moment of Inertia Converter",
+    metaDescription: `1 kgÂ·mÂ² = ${n(1, "kg-m2", "lb-ft2", "moment-of-inertia")} lbÂ·ftÂ². Moment of inertia converter for kgÂ·mÂ², kgÂ·cmÂ², gÂ·cmÂ², lbÂ·ftÂ², lbÂ·inÂ² and slugÂ·ftÂ², with FAQs.`,
+    faqs: [
+      { question: "How many lbÂ·ftÂ² is 1 kgÂ·mÂ²?", answer: `1 kgÂ·mÂ² is about ${n(1, "kg-m2", "lb-ft2", "moment-of-inertia")} lbÂ·ftÂ².` },
+      { question: "How many kgÂ·cmÂ² is 1 kgÂ·mÂ²?", answer: "10,000 kgÂ·cmÂ², because 1 mÂ² is 10,000 cmÂ²." },
+      { question: "What is the moment of inertia of a solid disc?", answer: "Â½ Ã— mass Ã— radiusÂ² about its centre. A 2 kg disc with a 0.1 m radius has 0.01 kgÂ·mÂ²." },
+    ],
+  },
+  torque: {
+    h1: "Torque Converter",
+    metaDescription: `1 lbfÂ·ft = ${n(1, "lbf-ft", "n-m", "torque")} NÂ·m. Torque converter for NÂ·m, foot-pounds, inch-pounds and kgfÂ·m, with a table and quick FAQs.`,
+    faqs: [
+      { question: "Is torque the same as moment of force?", answer: "Yes. Both are force times distance and use the same units, so this one converter covers both." },
+      { question: "How many NÂ·m is 1 foot-pound?", answer: `1 lbfÂ·ft (foot-pound) is about ${n(1, "lbf-ft", "n-m", "torque")} NÂ·m.` },
+      { question: "How many inch-pounds are in a foot-pound?", answer: "12, because a foot is 12 inches." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- HEAT
+  "fuel-efficiency-mass": {
+    h1: "Fuel Energy per Mass Converter",
+    metaDescription: `1 MJ/kg = ${n(1, "mj-kg", "btu-lb", "fuel-efficiency-mass")} BTU/lb. Fuel energy per mass converter for J/kg, MJ/kg, cal/g, kcal/kg and BTU/lb, with FAQs.`,
+    faqs: [
+      { question: "How many BTU/lb is 1 MJ/kg?", answer: `1 MJ/kg is about ${n(1, "mj-kg", "btu-lb", "fuel-efficiency-mass")} BTU/lb.` },
+      { question: "Are cal/g and kcal/kg the same?", answer: "Yes. Both equal 4,184 J/kg (thermochemical calorie)." },
+      { question: "What is a heating value?", answer: "The energy released when a fuel burns completely. The higher heating value includes the heat from condensing water vapour; the lower heating value does not." },
+    ],
+  },
+  "fuel-efficiency-volume": {
+    h1: "Fuel Energy per Volume Converter",
+    metaDescription: `1 MJ/mÂ³ = ${n(1, "mj-m3", "btu-ft3", "fuel-efficiency-volume")} BTU/ftÂ³. Fuel energy per volume converter for J/L, kJ/L, MJ/mÂ³, kcal/mÂ³, BTU/ftÂ³ and BTU/gal.`,
+    faqs: [
+      { question: "How many BTU/ftÂ³ is 1 MJ/mÂ³?", answer: `1 MJ/mÂ³ is about ${n(1, "mj-m3", "btu-ft3", "fuel-efficiency-volume")} BTU/ftÂ³.` },
+      { question: "Are kJ/L and MJ/mÂ³ the same?", answer: "Yes. A cubic meter is 1,000 liters, so 1 kJ/L = 1 MJ/mÂ³." },
+      { question: "How many BTU per US gallon is 1 MJ/L?", answer: `1 MJ/L (1,000 kJ/L) is about ${n(1000, "kj-l", "btu-gal", "fuel-efficiency-volume")} BTU/gal.` },
+    ],
+  },
+  "temperature-interval": {
+    h1: "Temperature Difference Converter",
+    metaDescription: "A change of 10 Â°C is a change of 18 Â°F. Temperature difference converter for Â°C, Â°F, K, Â°R and Â°RÃ©, which works unlike readings. Table and FAQs.",
+    faqs: [
+      { question: "Why is a 10 Â°C rise 18 Â°F and not 50 Â°F?", answer: "50 Â°F is the reading for 10 Â°C. A change only uses the size of the degree (Ã—1.8), with no +32 offset." },
+      { question: "Is a change of 1 K the same as 1 Â°C?", answer: "Yes. Kelvin and Celsius degrees are the same size, so differences are equal." },
+      { question: "When should I use this instead of the temperature converter?", answer: "Use this for rises, drops, ranges and tolerances. Use the temperature converter for a reading on a thermometer." },
+    ],
+  },
+  "thermal-expansion": {
+    h1: "Thermal Expansion Converter",
+    metaDescription: "1 ppm/K = 0.000001 per kelvin. Thermal expansion converter for 1/K, 1/Â°C, 1/Â°F, 1/Â°R and ppm/K, with an all-units table and quick FAQs.",
+    faqs: [
+      { question: "Why is the per Â°F value smaller than the per Â°C value?", answer: "A Fahrenheit degree is smaller (1/1.8 of a Celsius degree), so a material grows less for each Â°F." },
+      { question: "What does 12 ppm/K mean?", answer: "The material grows by 12 millionths of its length for each kelvin. A 1 m bar grows 0.012 mm per degree." },
+      { question: "Are 1/K and 1/Â°C the same?", answer: "Yes. Kelvin and Celsius degrees are the same size, so the coefficient is the same." },
+    ],
+  },
+  "thermal-resistance": {
+    h1: "Thermal Resistance Converter",
+    metaDescription: `1 Â°FÂ·h/BTU = ${n(1, "f-h-btu", "k-w", "thermal-resistance")} K/W. Thermal resistance converter for K/W, Â°C/W and Â°FÂ·h/BTU for heat sinks and insulation, with FAQs.`,
+    faqs: [
+      { question: "Are K/W and Â°C/W the same?", answer: "Yes. Kelvin and Celsius degrees are the same size, so the numbers are identical." },
+      { question: "What does a 2 Â°C/W heat sink mean?", answer: "Each watt of heat raises the temperature 2 Â°C above the surrounding air, so 10 W gives a 20 Â°C rise." },
+      { question: "Is this the same as an R-value?", answer: "No. An R-value is per area of insulation; thermal resistance here is for a whole part or layer." },
+    ],
+  },
+  "thermal-conductivity": {
+    h1: "Thermal Conductivity Converter",
+    metaDescription: `1 W/(mÂ·K) = ${n(1, "w-mk", "btu-hftf", "thermal-conductivity")} BTU/(hÂ·ftÂ·Â°F). Thermal conductivity converter for metric, BTU and kcal units, with a table and FAQs.`,
+    faqs: [
+      { question: "How many BTU/(hÂ·ftÂ·Â°F) is 1 W/(mÂ·K)?", answer: `1 W/(mÂ·K) is about ${n(1, "w-mk", "btu-hftf", "thermal-conductivity")} BTU/(hÂ·ftÂ·Â°F).` },
+      { question: "What is a k-value?", answer: `It is thermal conductivity, often given for insulation in BTUÂ·in/(hÂ·ftÂ²Â·Â°F). 1 W/(mÂ·K) is about ${n(1, "w-mk", "btu-in-hft2f", "thermal-conductivity")} in those units.` },
+      { question: "Which kilocalorie does the kcal unit use?", answer: "The International Table kilocalorie, so 1 kcal/(hÂ·mÂ·Â°C) is exactly 1.163 W/(mÂ·K)." },
+    ],
+  },
+  "specific-heat-capacity": {
+    h1: "Specific Heat Capacity Converter",
+    metaDescription: "1 BTU/(lbÂ·Â°F) = 4.1868 kJ/(kgÂ·K). Specific heat capacity converter for J/(kgÂ·K), kJ/(kgÂ·K), cal/(gÂ·Â°C) and BTU/(lbÂ·Â°F), with a table and FAQs.",
+    faqs: [
+      { question: "What is the specific heat of water?", answer: "About 4.18 kJ/(kgÂ·K) at room temperature, close to 1 cal/(gÂ·Â°C)." },
+      { question: "Why is 1 BTU/(lbÂ·Â°F) 4.1868 and not 4.184 kJ/(kgÂ·K)?", answer: "The BTU here is the International Table BTU, based on 4.1868 J per calorie; the cal units use the thermochemical calorie (4.184 J)." },
+      { question: "Are J/(gÂ·Â°C) and kJ/(kgÂ·K) the same?", answer: "Yes. Both equal 1,000 J/(kgÂ·K)." },
+    ],
+  },
+  "heat-density": {
+    h1: "Heat Density Converter",
+    metaDescription: "1 langley = 41,840 J/mÂ². Heat density converter for J/mÂ², kJ/mÂ², Wh/mÂ², kcal/mÂ², cal/cmÂ², langleys and BTU/ftÂ², with an all-units table and FAQs.",
+    faqs: [
+      { question: "What is a langley?", answer: "1 calorie per square centimeter (41,840 J/mÂ²). It was used for solar radiation data." },
+      { question: "How many Wh/mÂ² is 1 langley?", answer: `1 langley is about ${n(1, "langley", "wh-m2", "heat-density")} Wh/mÂ².` },
+      { question: "How many J/mÂ² is 1 BTU/ftÂ²?", answer: `1 BTU/ftÂ² is about ${n(1, "btu-ft2", "j-m2", "heat-density")} J/mÂ².` },
+    ],
+  },
+  "heat-flux-density": {
+    h1: "Heat Flux Density Converter",
+    metaDescription: `1 W/mÂ² = ${n(1, "w-m2", "btu-hft2", "heat-flux-density")} BTU/(hÂ·ftÂ²). Heat flux density converter for W/mÂ², kW/mÂ², W/cmÂ², BTU/(hÂ·ftÂ²) and kcal/(hÂ·mÂ²), with FAQs.`,
+    faqs: [
+      { question: "How many BTU/(hÂ·ftÂ²) is 1 kW/mÂ²?", answer: `1 kW/mÂ² is about ${n(1, "kw-m2", "btu-hft2", "heat-flux-density")} BTU/(hÂ·ftÂ²).` },
+      { question: "What is heat flux?", answer: "The rate of heat flow through a surface, per unit area." },
+      { question: "How many W/mÂ² is 1 W/cmÂ²?", answer: "10,000 W/mÂ², because 1 mÂ² is 10,000 cmÂ²." },
+    ],
+  },
+  "heat-transfer-coefficient": {
+    h1: "Heat Transfer Coefficient Converter",
+    metaDescription: `1 BTU/(hÂ·ftÂ²Â·Â°F) = ${n(1, "btu-hft2f", "w-m2k", "heat-transfer-coefficient")} W/(mÂ²Â·K). Heat transfer coefficient converter for U-values in W/(mÂ²Â·K), kcal and BTU units.`,
+    faqs: [
+      { question: "How do I convert a US U-factor to a metric U-value?", answer: `Multiply by about ${n(1, "btu-hft2f", "w-m2k", "heat-transfer-coefficient")}: 1 BTU/(hÂ·ftÂ²Â·Â°F) is that many W/(mÂ²Â·K).` },
+      { question: "Is a lower U-value better?", answer: "For insulation, yes: less heat passes through each square meter for each degree of difference." },
+      { question: "Are W/(mÂ²Â·K) and W/(mÂ²Â·Â°C) the same?", answer: "Yes. Kelvin and Celsius degrees are the same size." },
+    ],
+  },
+  // --------------------------------------------------------- ELECTRICITY
+  charge: {
+    h1: "Electric Charge Converter",
+    metaDescription: "1 Ah = 3,600 C and 1,000 mAh = 1 Ah. Electric charge converter for coulombs, mAh, Ah, faradays and statcoulombs, with FAQs.",
+    faqs: [
+      { question: "How many coulombs is 1 mAh?", answer: "Exactly 3.6 C, because 1 mA flowing for 3,600 seconds moves 3.6 coulombs." },
+      { question: "How many Ah is a 5,000 mAh power bank?", answer: `5,000 mAh is ${n(5000, "mah", "ah", "charge")} Ah. Phones and power banks give battery capacity in mAh, while car, UPS and solar batteries use Ah.` },
+      { question: "What is the elementary charge?", answer: "The charge of one proton, exactly 1.602176634 Ã— 10â»Â¹â¹ C since 2019. One coulomb is about 6.24 Ã— 10Â¹â¸ of them." },
+    ],
+  },
+  "linear-charge-density": {
+    h1: "Linear Charge Density Converter",
+    metaDescription: "1 C/cm = 100 C/m. Linear charge density converter for C/m, C/cm, C/in, ÂµC/m and abC/cm for wires, rods and field problems, with a table and FAQs.",
+    faqs: [
+      { question: "How many C/m is 1 C/in?", answer: `1 C/in is about ${n(1, "c-in", "c-m", "linear-charge-density")} C/m, because an inch is 0.0254 m.` },
+      { question: "What symbol is used for linear charge density?", answer: "Usually the Greek letter Î» (lambda)." },
+      { question: "How many C/m is 1 abC/cm?", answer: "1,000 C/m, because 1 abcoulomb is 10 C and 1 cm is 0.01 m." },
+    ],
+  },
+  "surface-charge-density": {
+    h1: "Surface Charge Density Converter",
+    metaDescription: "1 ÂµC/cmÂ² = 0.01 C/mÂ². Surface charge density converter for C/mÂ², C/cmÂ², C/inÂ², ÂµC/cmÂ² and abC/cmÂ² for plates and sheets, with a table and FAQs.",
+    faqs: [
+      { question: "How many C/mÂ² is 1 C/inÂ²?", answer: `1 C/inÂ² is about ${n(1, "c-in2", "c-m2", "surface-charge-density")} C/mÂ².` },
+      { question: "What symbol is used for surface charge density?", answer: "Usually the Greek letter Ïƒ (sigma)." },
+      { question: "How many ÂµC/cmÂ² is 1 C/mÂ²?", answer: "100 ÂµC/cmÂ²." },
+    ],
+  },
+  "volume-charge-density": {
+    h1: "Volume Charge Density Converter",
+    metaDescription: "1 C/cmÂ³ = 1,000,000 C/mÂ³. Volume charge density converter for C/mÂ³, C/cmÂ³, C/inÂ³ and ÂµC/cmÂ³ for physics and device work, with a table and FAQs.",
+    faqs: [
+      { question: "How many C/mÂ³ is 1 C/inÂ³?", answer: `1 C/inÂ³ is about ${n(1, "c-in3", "c-m3", "volume-charge-density")} C/mÂ³.` },
+      { question: "Why is 1 ÂµC/cmÂ³ equal to 1 C/mÂ³?", answer: "Both the micro (10â»â¶) and the cmÂ³ (10â»â¶ mÂ³) cancel out." },
+      { question: "What symbol is used for volume charge density?", answer: "Usually the Greek letter Ï (rho)." },
+    ],
+  },
+  current: {
+    h1: "Electric Current Converter",
+    metaDescription: "1 A = 1,000 mA. Electric current converter for amperes, milliamps, microamps, kiloamps, abamperes and statamperes, with an all-units table and FAQs.",
+    faqs: [
+      { question: "How many mA is 2.4 A?", answer: `2.4 A is ${n(2.4, "a", "ma", "current")} mA, a common fast-charger rating.` },
+      { question: "How many amps is 1 abampere?", answer: "Exactly 10 A. The abampere (biot) is the CGS electromagnetic unit." },
+      { question: "Is amp the same as ampere?", answer: "Yes. Amp is the short, everyday name for the ampere." },
+    ],
+  },
+  "linear-current-density": {
+    h1: "Linear Current Density Converter",
+    metaDescription: "1 A/cm = 100 A/m. Linear current density converter for A/m, A/cm, A/mm and A/in for motor windings and current sheets, with a table and FAQs.",
+    faqs: [
+      { question: "How many A/m is 1 A/in?", answer: `1 A/in is about ${n(1, "a-in", "a-m", "linear-current-density")} A/m.` },
+      { question: "Where is linear current density used?", answer: "In electric motor and generator design, where it is called the electric loading of the machine." },
+      { question: "How many A/cm is 1 A/mm?", answer: "10 A/cm." },
+    ],
+  },
+  "surface-current-density": {
+    h1: "Current Density Converter",
+    metaDescription: "1 A/cmÂ² = 10,000 A/mÂ². Current density converter for A/mÂ², A/cmÂ², A/inÂ² and mA/cmÂ² for cables, busbars and electroplating, with a table and FAQs.",
+    faqs: [
+      { question: "How many A/mÂ² is 1 A/inÂ²?", answer: `1 A/inÂ² is about ${n(1, "a-in2", "a-m2", "surface-current-density")} A/mÂ².` },
+      { question: "How many mA/cmÂ² is 1 A/mÂ²?", answer: "0.1 mA/cmÂ²." },
+      { question: "Why does current density matter for wires?", answer: "Too much current per square millimeter heats a conductor, so cables and busbars are sized to keep it in a safe range." },
+    ],
+  },
+  "electric-field-strength": {
+    h1: "Electric Field Strength Converter",
+    metaDescription: "1 kV/cm = 100,000 V/m. Electric field strength converter for V/m, kV/m, V/cm, V/mm, kV/cm, V/in and statV/cm, with an all-units table and FAQs.",
+    faqs: [
+      { question: "What is the breakdown strength of air?", answer: "About 3 kV/mm (30 kV/cm, or 3,000,000 V/m) in dry air at sea level." },
+      { question: "How many V/m is 1 V/in?", answer: `1 V/in is about ${n(1, "v-in", "v-m", "electric-field-strength")} V/m.` },
+      { question: "Is V/m the same as N/C?", answer: "Yes. One volt per meter equals one newton per coulomb." },
+    ],
+  },
+  "electric-potential": {
+    h1: "Voltage Converter",
+    metaDescription: "1 kV = 1,000 V. Voltage converter for volts, microvolts, millivolts, kilovolts, megavolts, abvolts and statvolts, with FAQs.",
+    faqs: [
+      { question: "How many volts is 11 kV?", answer: `11 kV is ${n(11, "kv", "v", "electric-potential")} V, a common distribution line voltage.` },
+      { question: "How many volts is 1 statvolt?", answer: "Exactly 299.792458 V, the CGS electrostatic unit." },
+      { question: "Does this convert AC to DC?", answer: "No. It changes the unit only; 230 V AC is still 0.23 kV AC." },
+    ],
+  },
+  "electric-resistance": {
+    h1: "Electric Resistance Converter",
+    metaDescription: "1 kÎ© = 1,000 Î© and 1 MÎ© = 1,000 kÎ©. Electric resistance converter for ohms, milliohms, kiloohms, megaohms, abohms and statohms, with FAQs.",
+    faqs: [
+      { question: "How many ohms is a 4.7 kÎ© resistor?", answer: `4.7 kÎ© is ${n(4.7, "kohm", "ohm", "electric-resistance")} Î©.` },
+      { question: "Why do resistors say 4K7?", answer: "The letter replaces the decimal point, so 4K7 means 4.7 kÎ© and 1M5 means 1.5 MÎ©." },
+      { question: "What is a milliohm used for?", answer: "Measuring very low resistance, like battery internal resistance, cable joints and shunts." },
+    ],
+  },
+  "electric-resistivity": {
+    h1: "Electric Resistivity Converter",
+    metaDescription: "1 Î©Â·cm = 0.01 Î©Â·m. Electric resistivity converter for Î©Â·m, Î©Â·cm, Î©Â·mmÂ²/m, ÂµÎ©Â·cm and Î©Â·circular mil per foot for materials and cables, with FAQs.",
+    faqs: [
+      { question: "What is the resistivity of copper?", answer: "About 1.68 Ã— 10â»â¸ Î©Â·m at 20 Â°C, which is 0.0168 Î©Â·mmÂ²/m or 1.68 ÂµÎ©Â·cm." },
+      { question: "How many Î©Â·m is 1 Î©Â·circular mil per foot?", answer: `About ${n(1, "ohm-cmil-ft", "ohm-m", "electric-resistivity")} Î©Â·m.` },
+      { question: "What is the difference between resistance and resistivity?", answer: "Resistance belongs to a particular wire or part. Resistivity belongs to the material, whatever its length or thickness." },
+    ],
+  },
+  "electric-conductance": {
+    h1: "Electric Conductance Converter",
+    metaDescription: "1 S = 1,000 mS and 1 mho = 1 S. Electric conductance converter for siemens, millisiemens, microsiemens, mhos, abmhos and statmhos, with FAQs.",
+    faqs: [
+      { question: "Is a mho the same as a siemens?", answer: "Yes. The mho (ohm spelled backwards) is the old name for the siemens." },
+      { question: "How do I get conductance from resistance?", answer: "Divide 1 by the resistance in ohms. A 100 Î© resistor has a conductance of 0.01 S." },
+      { question: "How many ÂµS is 1 mS?", answer: "1,000 ÂµS." },
+    ],
+  },
+  "electric-conductivity": {
+    h1: "Electric Conductivity Converter",
+    metaDescription: "1,000 ÂµS/cm = 1 mS/cm. Electric conductivity converter for ÂµS/cm, mS/cm, S/cm, S/m and mho/m for testing water, with FAQs.",
+    faqs: [
+      { question: "What EC is normal for drinking water?", answer: "Water EC for tap water is often around 50 to 800 ÂµS/cm (0.05 to 0.8 mS/cm). Pure distilled water is close to 0." },
+      { question: "How do I convert EC to TDS?", answer: "Meters often use TDS (ppm) â‰ˆ EC (ÂµS/cm) Ã— 0.5 to 0.7. The factor depends on the water, so it is an estimate, not a unit conversion." },
+      { question: "How many S/m is 1 mS/cm?", answer: "0.1 S/m." },
+    ],
+  },
+  capacitance: {
+    h1: "Capacitance Converter",
+    metaDescription: "1 ÂµF = 1,000 nF and 1 nF = 1,000 pF. Capacitance converter for farads, millifarads, microfarads, nanofarads, picofarads and CGS units, with FAQs.",
+    faqs: [
+      { question: "What does 104 on a capacitor mean?", answer: "10 followed by 4 zeros pF: 100,000 pF, which is 100 nF or 0.1 ÂµF." },
+      { question: "Is MFD the same as ÂµF?", answer: "Yes. Older motor and fan capacitors use MFD for microfarads." },
+      { question: "How many pF is 1 ÂµF?", answer: `1 ÂµF is ${n(1, "uf", "pf", "capacitance")} pF.` },
+    ],
+  },
+  inductance: {
+    h1: "Inductance Converter",
+    metaDescription: "1 mH = 1,000 ÂµH. Inductance converter for henries, millihenries, microhenries, nanohenries, abhenries and stathenries for coils, with FAQs.",
+    faqs: [
+      { question: "How many ÂµH is 0.1 mH?", answer: `0.1 mH is ${n(0.1, "mh", "uh", "inductance")} ÂµH.` },
+      { question: "Is the abhenry the same as the nanohenry?", answer: "In size, yes. 1 abhenry is exactly 10â»â¹ H, the CGS electromagnetic unit." },
+      { question: "Is the plural henries or henrys?", answer: "Both are used. The SI brochure uses henries." },
+    ],
+  },
+
+  // ----------------------------------------------------------- MAGNETISM
+  "magnetomotive-force": {
+    h1: "Magnetomotive Force Converter",
+    metaDescription: `1 gilbert = ${n(1, "gilbert", "at", "magnetomotive-force")} ampere-turns. Magnetomotive force converter for ampere-turns, kiloampere-turns and gilberts, with FAQs.`,
+    faqs: [
+      { question: "How do I work out ampere-turns?", answer: "Multiply the coil current by the number of turns. 2 A through 500 turns is 1,000 ampere-turns." },
+      { question: "How many gilberts is 1 ampere-turn?", answer: `1 ampere-turn is about ${n(1, "at", "gilbert", "magnetomotive-force")} gilberts (4Ï€/10).` },
+      { question: "Is magnetomotive force really a force?", answer: "No. Despite the name, it is measured in amperes, like a magnetic version of voltage." },
+    ],
+  },
+  "magnetic-field-strength": {
+    h1: "Magnetic Field Strength Converter",
+    metaDescription: `1 Oe = ${n(1, "oersted", "a-m", "magnetic-field-strength")} A/m. Magnetic field strength converter for A/m, kA/m, oersteds and ampere-turns per inch, with FAQs.`,
+    faqs: [
+      { question: "How many kA/m is 1,000 Oe?", answer: `1,000 Oe is about ${n(1000, "oersted", "ka-m", "magnetic-field-strength")} kA/m.` },
+      { question: "Is the oersted the same as the gauss?", answer: "In air they have the same number, but the oersted measures H (field strength) and the gauss measures B (flux density)." },
+      { question: "What does coercivity in kOe mean?", answer: "How strongly a magnet resists being demagnetised. Neodymium magnets are often 10 to 20 kOe." },
+    ],
+  },
+  "magnetic-flux": {
+    h1: "Magnetic Flux Converter",
+    metaDescription: "1 Wb = 100,000,000 maxwells. Magnetic flux converter for webers, milliwebers, microwebers, maxwells and volt-seconds, with a table and FAQs.",
+    faqs: [
+      { question: "How many maxwells is 1 ÂµWb?", answer: `1 ÂµWb is ${n(1, "uwb", "maxwell", "magnetic-flux")} Mx.` },
+      { question: "Why is a weber a volt-second?", answer: "A flux change of 1 Wb each second induces 1 V in a single loop, so 1 Wb = 1 VÂ·s." },
+      { question: "What is the difference between flux and flux density?", answer: "Flux (Wb) is the total field through an area. Flux density (T) is flux per square meter." },
+    ],
+  },
+  "magnetic-flux-density": {
+    h1: "Magnetic Flux Density Converter",
+    metaDescription: "1 T = 10,000 G. Magnetic flux density converter for tesla, millitesla, microtesla, nanotesla, gauss, gamma and Wb/mÂ², with a table and FAQs.",
+    faqs: [
+      { question: "How strong is the Earth's magnetic field?", answer: "About 25 to 65 ÂµT, which is 0.25 to 0.65 gauss." },
+      { question: "How strong is an MRI scanner?", answer: `Most are 1.5 or 3 T. 3 T is ${n(3, "t", "gauss", "magnetic-flux-density")} gauss.` },
+      { question: "What is a gamma?", answer: "1 nanotesla. Geophysicists use it for small changes in the Earth's field." },
+    ],
+  },
+  // -------------------------------------------------------------- FLUIDS
+  flow: {
+    h1: "Flow Rate Converter",
+    metaDescription: `1 cusec = ${n(1, "cusec", "l-s", "flow")} L/s. Flow rate converter for cusecs, L/s, L/min, mÂ³/h, GPM, CFM, MGD and barrels per day, with a table and FAQs.`,
+    faqs: [
+      { question: "What is a cusec?", answer: "One cubic foot per second. Canal, river and dam releases in Pakistan and India are usually given in cusecs." },
+      { question: "How many cusecs is 1 mÂ³/s (cumec)?", answer: `1 mÂ³/s is about ${n(1, "m3-s", "cusec", "flow")} cusecs.` },
+      { question: "How many L/min is 1 US GPM?", answer: `1 US gallon per minute is about ${n(1, "gpm", "l-min", "flow")} L/min.` },
+    ],
+  },
+  "flow-mass": {
+    h1: "Mass Flow Rate Converter",
+    metaDescription: `1 t/h = ${n(1, "t-h", "kg-s", "flow-mass")} kg/s. Mass flow rate converter for kg/s, g/s, kg/min, kg/h, tonnes per hour and lb/s, lb/min or lb/h, with FAQs.`,
+    faqs: [
+      { question: "How many lb/h is 1 kg/h?", answer: `1 kg/h is about ${n(1, "kg-h", "lb-h", "flow-mass")} lb/h.` },
+      { question: "How do I turn mass flow into volume flow?", answer: "Divide by the density. Water at about 1 kg/L means 1 kg/s is close to 1 L/s." },
+      { question: "Where is t/h used?", answer: "For boiler steam output, crushers, conveyors and other bulk material handling." },
+    ],
+  },
+  "flow-molar": {
+    h1: "Molar Flow Rate Converter",
+    metaDescription: `1 kmol/h = ${n(1, "kmol-h", "mol-s", "flow-molar")} mol/s. Molar flow rate converter for mol/s, mmol/s, kmol/s, mol/min, mol/h and kmol/h, with a table and FAQs.`,
+    faqs: [
+      { question: "How many mol/min is 1 mol/s?", answer: "60 mol/min." },
+      { question: "How do I convert kmol/h to kg/h?", answer: "Multiply by the molar mass in kg/kmol. For water (18.015), 1 kmol/h is about 18 kg/h." },
+      { question: "Why use moles instead of mass?", answer: "Chemical reactions combine substances in fixed mole ratios, so balances are easier in moles." },
+    ],
+  },
+  "mass-flux-density": {
+    h1: "Mass Flux Density Converter",
+    metaDescription: `1 lb/(ftÂ²Â·s) = ${n(1, "lb-ft2s", "kg-m2s", "mass-flux-density")} kg/(mÂ²Â·s). Mass flux density converter for metric and pound units per second or hour, with FAQs.`,
+    faqs: [
+      { question: "How many kg/(mÂ²Â·h) is 1 kg/(mÂ²Â·s)?", answer: "3,600 kg/(mÂ²Â·h)." },
+      { question: "Is mass flux the same as mass flow rate?", answer: "No. Mass flux is mass flow rate divided by the area it flows through." },
+      { question: "How many kg/(mÂ²Â·s) is 1 g/(cmÂ²Â·s)?", answer: "10 kg/(mÂ²Â·s)." },
+    ],
+  },
+  "concentration-molar": {
+    h1: "Molar Concentration Converter",
+    metaDescription: "1 M = 1,000 mM = 1,000,000 ÂµM. Molar concentration converter for mol/L, mmol/L, Âµmol/L, nmol/L and mol/mÂ³ for lab and blood tests, with FAQs.",
+    faqs: [
+      { question: "What does 1 M mean?", answer: "1 mole of the substance in each liter of solution (1 mol/L)." },
+      { question: "How do I convert mmol/L to mg/dL?", answer: "Multiply by the molar mass and divide by 10. For glucose (180.16 g/mol), 5.5 mmol/L is about 99 mg/dL." },
+      { question: "Is mmol/L the same as mol/mÂ³?", answer: "Yes. 1 mmol/L equals exactly 1 mol/mÂ³." },
+    ],
+  },
+  "concentration-solution": {
+    h1: "Solution Concentration Converter",
+    metaDescription: "1 mg/L = 1 ppm for dilute water. Solution concentration converter for g/L, mg/L, Âµg/L, mg/mL, g/dL, mg/dL, lb/gal and grains per gallon.",
+    faqs: [
+      { question: "Is 1 mg/L always 1 ppm?", answer: "Only for dilute water solutions, where 1 L weighs about 1 kg. For dense or strong solutions, ppm by mass is different." },
+      { question: "How many mg/L is 1 grain per gallon?", answer: `1 grain per US gallon is about ${n(1, "gr-gal", "mg-l", "concentration-solution")} mg/L, often used for water hardness.` },
+      { question: "How many mg/dL is 1 g/L?", answer: "100 mg/dL." },
+    ],
+  },
+  "viscosity-dynamic": {
+    h1: "Dynamic Viscosity Converter",
+    metaDescription: "1 cP = 1 mPaÂ·s and 1 P = 0.1 PaÂ·s. Dynamic viscosity converter for PaÂ·s, mPaÂ·s, poise, centipoise, lbfÂ·s/ftÂ², lb/(ftÂ·s) and kgfÂ·s/mÂ², with FAQs.",
+    faqs: [
+      { question: "What is the viscosity of water?", answer: "About 1 cP (1 mPaÂ·s) at 20 Â°C. Honey is several thousand cP." },
+      { question: "How many cP is 1 lb/(ftÂ·s)?", answer: `1 lb/(ftÂ·s) is about ${n(1, "lb-ft-s", "cp", "viscosity-dynamic")} cP.` },
+      { question: "What is the difference between dynamic and kinematic viscosity?", answer: "Dynamic viscosity (cP) is resistance to flow. Kinematic viscosity (cSt) is dynamic viscosity divided by density." },
+    ],
+  },
+  "viscosity-kinematic": {
+    h1: "Kinematic Viscosity Converter",
+    metaDescription: "1 cSt = 1 mmÂ²/s and 1 St = 100 cSt. Kinematic viscosity converter for mÂ²/s, mmÂ²/s, cmÂ²/s, stokes, centistokes, ftÂ²/s and inÂ²/s, with FAQs.",
+    faqs: [
+      { question: "How do I convert cSt to cP?", answer: "Multiply by the density in g/cmÂ³. An oil of 100 cSt and 0.9 g/cmÂ³ is about 90 cP." },
+      { question: "What viscosity is engine oil?", answer: "SAE 10W-40 is roughly 90 to 110 cSt at 40 Â°C and 13 to 15 cSt at 100 Â°C, depending on the brand." },
+      { question: "How many cSt is 1 ftÂ²/s?", answer: `1 ftÂ²/s is ${n(1, "ft2-s", "cst", "viscosity-kinematic")} cSt.` },
+    ],
+  },
+  "surface-tension": {
+    h1: "Surface Tension Converter",
+    metaDescription: "1 dyn/cm = 1 mN/m. Surface tension converter for N/m, mN/m, dyn/cm, erg/cmÂ², lbf/in, lbf/ft and gf/cm for liquids and coatings, with FAQs.",
+    faqs: [
+      { question: "What is the surface tension of water?", answer: "About 72 mN/m (72 dyn/cm) at 25 Â°C." },
+      { question: "Why are dyn/cm and erg/cmÂ² the same?", answer: "Surface tension can be seen as force per length or energy per area; in CGS both give the same number." },
+      { question: "How many N/m is 1 lbf/in?", answer: `1 lbf/in is about ${n(1, "lbf-in", "n-m", "surface-tension")} N/m.` },
+    ],
+  },
+  permeability: {
+    h1: "Permeability Converter",
+    metaDescription: "1 darcy = 9.869233 Ã— 10â»Â¹Â³ mÂ². Permeability converter for darcies, millidarcies, mÂ², cmÂ² and ÂµmÂ² for soil, groundwater and oil reservoirs.",
+    faqs: [
+      { question: "How many ÂµmÂ² is 1 darcy?", answer: `1 darcy is about ${n(1, "darcy", "um2", "permeability")} ÂµmÂ².` },
+      { question: "What is a good reservoir permeability?", answer: "Oil reservoirs range from below 1 mD (tight rock) to several darcies (very permeable sand)." },
+      { question: "Is this the same as hydraulic conductivity?", answer: "No. Hydraulic conductivity (m/s) also depends on the fluid. Intrinsic permeability belongs to the rock or soil only." },
+    ],
+  },
+
+  // --------------------------------------------------------------- LIGHT
+  luminance: {
+    h1: "Luminance Converter",
+    metaDescription: `1 fL = ${n(1, "fl", "cd-m2", "luminance")} cd/mÂ². Luminance converter for nits, cd/mÂ², cd/cmÂ², stilb, foot-lamberts, lamberts and apostilbs, with FAQs.`,
+    faqs: [
+      { question: "Is a nit the same as cd/mÂ²?", answer: "Yes. Screen brightness in nits is candelas per square meter." },
+      { question: "How bright is a phone screen?", answer: "Most are 500 to 1,500 nits; outdoor peak modes can reach 2,000 nits or more." },
+      { question: "How many nits is 14 foot-lamberts?", answer: `14 fL, the cinema standard, is about ${n(14, "fl", "nit", "luminance")} nits.` },
+    ],
+  },
+  "luminous-intensity": {
+    h1: "Luminous Intensity Converter",
+    metaDescription: "1 cd = 1,000 mcd and 1 modern candlepower = 1 cd. Luminous intensity converter for candelas, millicandelas, kilocandelas and candlepower.",
+    faqs: [
+      { question: "What does mcd mean on an LED?", answer: "Millicandela, one thousandth of a candela. A bright 5 mm LED may be rated 10,000 mcd (10 cd)." },
+      { question: "Is candlepower the same as a candela?", answer: "The modern candlepower is defined as 1 candela. Older national candle standards differed slightly." },
+      { question: "Is candela the same as lumen?", answer: "No. Candela is brightness in one direction; lumen is the total light output in all directions." },
+    ],
+  },
+  illuminance: {
+    h1: "Illuminance Converter",
+    metaDescription: `1 fc = ${n(1, "fc", "lux", "illuminance")} lux. Illuminance converter for lux, kilolux, lumens per mÂ², foot-candles, phot and nox for lighting design, with FAQs.`,
+    faqs: [
+      { question: "How many lux does an office need?", answer: "About 300 to 500 lux on the desk is a common guideline." },
+      { question: "How bright is sunlight in lux?", answer: "Direct sunlight is about 100,000 lux (100 klx); an overcast day is around 1,000 lux." },
+      { question: "Is lux the same as lumens per square meter?", answer: "Yes. 1 lux is 1 lumen spread over 1 square meter." },
+    ],
+  },
+  "image-resolution": {
+    h1: "Image Resolution Converter",
+    metaDescription: `300 dpi = ${n(300, "dpi", "dpcm", "image-resolution")} dots/cm. Image resolution converter for dpi, ppi, dots per cm, pixels per cm and dots per meter, with FAQs.`,
+    faqs: [
+      { question: "Are dpi and ppi the same?", answer: "In number, yes. dpi is used for printers and ppi for screens and images." },
+      { question: "What resolution is best for printing photos?", answer: "300 dpi is the usual standard for sharp prints viewed up close." },
+      { question: "How many pixels do I need for a 10 cm print at 300 dpi?", answer: `About ${n(300, "dpi", "dpcm", "image-resolution")} pixels per cm, so roughly 1,181 pixels across 10 cm.` },
+    ],
+  },
+  "frequency-wavelength": {
+    h1: "Frequency to Wavelength Converter",
+    metaDescription: `500 nm = ${n(500, "nm", "thz", "frequency-wavelength")} THz. Frequency to wavelength converter for frequency (Hz to THz) and wavelength (m to nm) for light and radio waves, with FAQs.`,
+    faqs: [
+      { question: "What is the formula?", answer: "Frequency = speed of light Ã· wavelength, with c = 299,792,458 m/s in a vacuum." },
+      { question: "What wavelength is 2.4 GHz Wi-Fi?", answer: `About ${n(2.4, "ghz", "cm", "frequency-wavelength")} cm.` },
+      { question: "Does this work for sound?", answer: "No. Sound is much slower than light, so use the speed of sound instead (about 343 m/s in air)." },
+    ],
+  },
+
+  // ----------------------------------------------------------- RADIOLOGY
+  "radiation-dose": {
+    h1: "Radiation Dose Converter (Sv, rem)",
+    metaDescription: "1 rem = 10 mSv and 1 Sv = 100 rem. Radiation dose converter for sieverts, millisieverts, microsieverts, rem and millirem, with FAQs.",
+    faqs: [
+      { question: "How much radiation is a chest X-ray?", answer: "Roughly 0.1 mSv (10 mrem), similar to about 10 days of natural background radiation." },
+      { question: "What is the yearly background dose?", answer: "About 2.4 mSv per year on average worldwide, though it varies by place." },
+      { question: "How many ÂµSv is 1 mrem?", answer: "10 ÂµSv." },
+    ],
+  },
+  "radiation-activity": {
+    h1: "Radioactivity Converter (Bq, Ci)",
+    metaDescription: "1 Ci = 37 GBq and 1 pCi = 0.037 Bq. Radioactivity converter for becquerels, kBq, MBq, GBq, curies, mCi, ÂµCi, nCi, pCi and rutherfords, with FAQs.",
+    faqs: [
+      { question: "How many MBq is 1 mCi?", answer: `1 mCi is ${n(1, "mci", "mbq", "radiation-activity")} MBq.` },
+      { question: "What does pCi/L mean for radon?", answer: "Picocuries per liter of air. 4 pCi/L is about 148 Bq/mÂ³." },
+      { question: "Is activity the same as dose?", answer: "No. Activity counts decays per second in a source; dose measures the effect on the body." },
+    ],
+  },
+  "radiation-exposure": {
+    h1: "Radiation Exposure Converter (R, C/kg)",
+    metaDescription: "1 R = 2.58 Ã— 10â»â´ C/kg exactly. Radiation exposure converter for coulombs per kilogram, mC/kg, roentgens and milliroentgens, with a table and FAQs.",
+    faqs: [
+      { question: "How many mR is 1 C/kg?", answer: `1 C/kg is about ${n(1, "c-kg", "mr", "radiation-exposure")} mR.` },
+      { question: "Is a roentgen the same as a rem?", answer: "No. The roentgen measures ionisation in air; the rem measures the effect on the body." },
+      { question: "Why is the roentgen still used?", answer: "Many older survey meters read in R/h or mR/h." },
+    ],
+  },
+  "radiation-absorbed-dose": {
+    h1: "Absorbed Dose Converter (Gy, rad)",
+    metaDescription: "1 Gy = 100 rad = 1 J/kg. Absorbed dose converter for grays, milligrays, micrograys, rad, J/kg and erg per gram, with a table and FAQs.",
+    faqs: [
+      { question: "How many mGy is 1 rad?", answer: "10 mGy." },
+      { question: "Is a gray the same as a sievert?", answer: "Not always. Gray is energy absorbed; sievert adjusts it for the type of radiation and body tissue." },
+      { question: "What is a centigray?", answer: "0.01 Gy, which is exactly 1 rad." },
+    ],
+  },
+
+  // --------------------------------------------------------------- OTHER
+  prefixes: {
+    h1: "Metric Prefix Converter",
+    metaDescription: "1 kilo = 1,000 and 1 micro = 0.000001. Metric prefix converter for every SI prefix from quecto to quetta, including ronna and ronto (2022).",
+    faqs: [
+      { question: "What are the newest SI prefixes?", answer: "Ronna (10Â²â·), quetta (10Â³â°), ronto (10â»Â²â·) and quecto (10â»Â³â°), added in 2022." },
+      { question: "How many micro are in one milli?", answer: "1,000." },
+      { question: "Is a kilobyte 1,000 or 1,024 bytes?", answer: "In SI it is 1,000 bytes. 1,024 bytes is a kibibyte (KiB)." },
+    ],
+  },
+  "data-transfer": {
+    h1: "Data Transfer Rate Converter",
+    metaDescription: "100 Mbps = 12.5 MB/s. Data transfer rate converter for bit/s, kbps, Mbps, Gbps, B/s, MB/s, GB/s and MiB/s, plus a download time calculator.",
+    faqs: [
+      { question: "Why is my download speed 8 times lower than my plan?", answer: "Plans are sold in megabits (Mbps) and downloads show megabytes (MB/s). One byte is 8 bits." },
+      { question: "How long does a 1 GB file take at 100 Mbps?", answer: "About 80 seconds at full speed. Use the download time calculator above for other sizes." },
+      { question: "How many Mbps is 1 Gbps?", answer: "1,000 Mbps." },
+    ],
+  },
+  "sound-level": {
+    h1: "Sound Level Converter (dB, Bel, Neper)",
+    metaDescription: `1 Np = ${n(1, "np", "db", "sound-level")} dB. Sound level converter for decibels, bels and nepers, plus sound pressure in pascals to dB SPL (20 ÂµPa reference).`,
+    faqs: [
+      { question: "How many dB SPL is 1 pascal?", answer: "About 94 dB SPL, the level many sound calibrators use." },
+      { question: "How many dB is 1 neper?", answer: `For field quantities like pressure or voltage, 1 Np = 20 Ã· ln 10, about ${n(1, "np", "db", "sound-level")} dB.` },
+      { question: "Does 6 dB more mean twice as loud?", answer: "6 dB more is twice the sound pressure. Most people hear about 10 dB more as twice as loud." },
+    ],
+  },
+  typography: {
+    h1: "Typography Converter (px, pt, rem)",
+    metaDescription: "16 px = 12 pt = 1 rem (16 px base). Typography converter for px, pt, picas, em, rem, twips, mm and inches, with a base font size setting.",
+    faqs: [
+      { question: "How many points is 16 px?", answer: `12 pt, because CSS uses 96 px and 72 pt per inch.` },
+      { question: "What is the difference between em and rem?", answer: "rem is based on the root (page) font size; em is based on the current element's font size. Both use the base size you pick here." },
+      { question: "How many twips are in a point?", answer: "20. A twip is a twentieth of a point, used in Word and RTF files." },
+    ],
+  },
+  "volume-lumber": {
+    h1: "Lumber Volume Converter",
+    metaDescription: `1 mÂ³ = ${n(1, "m3", "board-foot", "volume-lumber")} board feet. Lumber volume converter for board feet, MBF, cubic feet, cubic meters, cords and hoppus feet.`,
+    faqs: [
+      { question: "How do I calculate board feet?", answer: "Thickness (in) Ã— width (in) Ã— length (ft) Ã· 12. A 2 Ã— 6 Ã— 8 ft board is 8 board feet." },
+      { question: "How big is a cord of firewood?", answer: "A stack 4 ft Ã— 4 ft Ã— 8 ft, which is 128 cubic feet." },
+      { question: "What is a hoppus foot?", answer: "A unit for round logs, equal to 4/Ï€ cubic feet (about 1.273 ftÂ³), that allows for waste when squaring the log." },
+    ],
+  },
+};
+
+// Removes a "(px, pt, rem)" style note: "Typography Converter (px, pt, rem)" -> "Typography Converter".
+const withoutNote = (text) => text.replace(/\s*\(.*?\)\s*/g, " ").trim();
+
+// Heading words where the category name does not read well in "<name> units".
+const HEADING_BASE = { prefixes: "Metric prefix" };
+
+// Section headings on a category page. Their words double as the page's
+// secondary keywords ("length conversion", "length units").
+export function categoryHeadings(c) {
+  const base = HEADING_BASE[c.id] ?? withoutNote(c.name).replace(/ units$/i, "");
+  return {
+    allUnits: `${base} conversion to all units`,
+    units: `${base} units`,
+    pairs: `${base} converters`,
+  };
+}
+
+// Primary keyword = the h1 without its note, e.g. "length converter".
+const primaryKeyword = (c) => withoutNote(c.h1).toLowerCase();
+
+// Title with the unit count, e.g. "Length Converter â€“ 27 Units, Instant Results".
+// Falls back to a shorter form so it always stays under 60 characters.
+function categoryTitle(c) {
+  const name = withoutNote(c.h1);
+  const count = getCategoryUnits(c.id).length;
+  const options = [`${name} â€“ ${count} Units, Instant Results`, `${name} â€“ ${count} Units, Free`, `${name} â€“ ${count} Units`];
+  return options.find((t) => t.length < 60) ?? name;
+}
+
+// Pages added at launch; every other category page was added a day later.
+const LAUNCH_CATEGORIES = new Set(["zameen", "length", "weight", "temperature", "area", "volume"]);
+
+// Only categories with page content get a page (and appear in the sitemap).
+export const CATEGORIES = UNIT_CATEGORIES.filter((c) => PAGE_CONTENT[c.id]).map((c) => {
+  const page = { ...c, ...PAGE_CONTENT[c.id], ...categoryDepth(c.id) };
+  const h = categoryHeadings(page);
+  return {
+    ...page,
+    title: categoryTitle(page),
+    keywords: {
+      primary: primaryKeyword(page),
+      secondary: [h.allUnits.replace(/ to all units$/, "").toLowerCase(), h.units.toLowerCase()],
+    },
+    added: LAUNCH_CATEGORIES.has(c.id) ? "2026-11-08" : "2026-11-09",
+    // Titles and descriptions of every category page were rewritten on this date.
+    updated: page.updated ?? "2026-11-09",
+  };
+});
+
+export function getCategory(id) {
+  return CATEGORIES.find((c) => c.id === id) ?? null;
+}
+
+
+===== FILE: lib/pages.js =====
+// Every converter page on the site. Each one becomes a static page at
+// /{category}/{slug}. Pakistani pages ("pk") have no country prefix.
+//
+// Fields:
+//   category, slug        -> URL: /{category}/{slug}
+//   unitCategory          -> unit category id in lib/categories/ ("zameen", "length", ...)
+//   from, to              -> unit ids from lib/units.js
+//   country               -> "pk" or "global"
+//   title, metaDescription, h1
+//   intro, formula        -> text (optional)
+//   examples              -> array of text (optional)
+//   faqs                  -> array of { question, answer } (optional)
+//   related               -> array of slugs of other pages (optional)
+//   tool                  -> optional: "plot" (PlotCalculator),
+//                            "feet-inches" (FeetInchesConverter) or
+//                            "plot-size" (PlotSizeAnswer, needs `size`).
+//                            Default is the normal Converter.
+//   size                  -> for "plot-size": how many `from` units, e.g. 5
+//   alsoShow              -> optional: extra unit ids shown under the result
+//   showPopularSizes      -> optional: show the "Popular plot sizes" cards
+//
+
+import { COMMON_PAGES } from "./pages-common.js";
+import { convert, formatResult } from "./convert.js";
+import { formatPoundsOunces } from "./engine.js";
+import { addPairDepth } from "./page-depth.js";
+import { getUnitCategory } from "./categories/index.js";
+
+// Values from the engine, so the text always matches the converter.
+// cmIn(10) -> "3.937"
+const cmIn = (cm) => formatResult(convert(cm, "cm", "inch", "length"));
+// zm(5, "marla", "sq-ft", 250) -> "1,250" (land, with a given marla size)
+const zm = (value, from, to, marlaSize) => formatResult(convert(value, from, to, "zameen", { marlaSize }));
+// "1,361.25 sq ft (272.25 sq ft marla), 1,250 sq ft (250) or 1,125 sq ft (225)"
+const allMarla = (value, from, to, symbol) =>
+  `${zm(value, from, to, 272.25)} ${symbol} (272.25 sq ft marla), ${zm(value, from, to, 250)} ${symbol} (250) or ${zm(value, from, to, 225)} ${symbol} (225)`;
+const MARLA_ROWS = [1, 2, 3, 5, 6, 7, 8, 10, 15, 20];
+// kgLb(3) -> "6.6139"; lbOz(3.2) -> "7 lb 0.9 oz"; lbKg(3) -> "1.3608"
+const kgLb = (kg) => formatResult(convert(kg, "kg", "pound", "weight"));
+const lbOz = (kg) => formatPoundsOunces(convert(kg, "kg", "ounce", "weight"));
+const lbKg = (lb) => formatResult(convert(lb, "pound", "kg", "weight"));
+// Baby weights 2.5 to 4.5 kg in 0.1 steps.
+const BABY_ROWS = Array.from({ length: 21 }, (_, i) => Math.round((2.5 + i * 0.1) * 10) / 10);
+import { TECHNICAL_PAGES } from "./pages-technical.js";
+import { ELECTRIC_PAGES, KELVIN_PAGES } from "./pages-electric.js";
+import { SCIENCE_PAGES } from "./pages-science.js";
+
+const BASE_PAGES = [
+  // -------------------------------------------------------------------------
+  // ZAMEEN (Pakistani land units)
+  // -------------------------------------------------------------------------
+  {
+    category: "zameen",
+    slug: "marla-to-sq-ft",
+    keywords: {
+      primary: "marla to sq ft",
+      secondary: ["marla to square feet", "marla in sq ft", "marla calculator", "how many square feet in one marla"],
+    },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    country: "pk",
+    showPopularSizes: true,
+    title: "Marla to Sq Ft â€“ 272.25, 250 & 225 sq ft Marla",
+    updated: "2026-11-16",
+    metaDescription:
+      "Convert marla to sq ft with all three marla sizes: 272.25, 250 and 225 sq ft. Marla to square feet table for 1 to 20 marla, worked examples and FAQs.",
+    h1: "Marla to Sq Ft Converter",
+    quickAnswer: `1 marla = ${zm(1, "marla", "sq-ft", 272.25)} sq ft (revenue standard), ${zm(1, "marla", "sq-ft", 250)} sq ft or ${zm(1, "marla", "sq-ft", 225)} sq ft`,
+    intro:
+      "The marla in sq ft depends on which standard is used: 272.25 sq ft is the revenue standard, and 250 and 225 sq ft marlas are also in use. Multiply the number of marla by the marla size. This marla calculator lets you pick the size first, and every number on this page names its standard.",
+    formula: "Square feet = marla Ã— marla size (272.25, 250 or 225 sq ft)",
+    examples: [
+      `3 marla in square feet: ${allMarla(3, "marla", "sq-ft", "sq ft")}`,
+      `5 marla in square feet: ${allMarla(5, "marla", "sq-ft", "sq ft")}`,
+      `7 marla in square feet: ${allMarla(7, "marla", "sq-ft", "sq ft")}`,
+    ],
+    tableRowSet: MARLA_ROWS,
+    tableAllChoices: true,
+    faqs: [
+      {
+        question: "How many square feet in one marla?",
+        answer: `Searching for 1 marla sq ft gives three answers: ${allMarla(1, "marla", "sq-ft", "sq ft")}. Check which marla size your documents use.`,
+      },
+      { question: "How many square feet is 8 marla?", answer: `8 marla in square feet is ${allMarla(8, "marla", "sq-ft", "sq ft")}.` },
+      { question: "How many square feet is 10 marla?", answer: `10 marla in square feet is ${allMarla(10, "marla", "sq-ft", "sq ft")}.` },
+      {
+        question: "What is the length and width of 1 marla?",
+        answer: `A marla is an area, not a fixed shape, so it has no set length and width: any sides that multiply to the marla size work. For example, 25 ft Ã— 9 ft = ${formatResult(25 * 9)} sq ft, 25 ft Ã— 10 ft = ${formatResult(25 * 10)} sq ft, and 16.5 ft Ã— 16.5 ft = ${formatResult(16.5 * 16.5)} sq ft.`,
+      },
+      {
+        question: "How many marla are in 1 kanal?",
+        answer: `1 kanal is ${zm(1, "kanal", "marla", 272.25)} marla, whichever marla size is used.`,
+      },
+    ],
+    related: ["sq-ft-to-marla", "kanal-to-marla", "marla-to-sq-yard"],
+  },
+  {
+    category: "zameen",
+    slug: "sq-ft-to-marla",
+    keywords: { primary: "sq ft to marla", secondary: ["square feet to marla", "square foot in marla", "how many marla in sq ft"] },
+    unitCategory: "zameen",
+    from: "sq-ft",
+    to: "marla",
+    country: "pk",
+    title: "Sq Ft to Marla Converter â€“ 3 Marla Sizes",
+    updated: "2026-11-16",
+    metaDescription:
+      "Convert sq ft to marla with the 272.25, 250 or 225 sq ft marla. Square feet to marla table, worked examples and clear answers for plots and houses.",
+    h1: "Sq Ft to Marla Converter",
+    quickAnswer: `1,000 sq ft = ${zm(1000, "sq-ft", "marla", 272.25)} marla (272.25 sq ft marla)`,
+    intro: `Divide the area in square feet by the marla size. One square foot in marla is a small fraction: 1 Ã· 272.25 = ${zm(1, "sq-ft", "marla", 272.25)} marla with the revenue standard. Because 250 and 225 sq ft marlas are also used, every result here names its standard.`,
+    formula: "Marla = square feet Ã· marla size (272.25, 250 or 225 sq ft)",
+    examples: [
+      `1,000 sq ft = ${allMarla(1000, "sq-ft", "marla", "marla")}`,
+      `1,250 sq ft = ${allMarla(1250, "sq-ft", "marla", "marla")}`,
+      `2,000 sq ft = ${allMarla(2000, "sq-ft", "marla", "marla")}`,
+    ],
+    tableRowSet: [225, 250, 272.25, 500, 1000, 1125, 1250, 1361.25, 2000, 2250, 2500, 2722.5, 4500, 5000, 5445],
+    tableAllChoices: true,
+    faqs: [
+      { question: "How many marla is 1,500 square feet?", answer: `1,500 sq ft is ${allMarla(1500, "sq-ft", "marla", "marla")}.` },
+      { question: "How many marla is 2,250 square feet?", answer: `2,250 sq ft is ${allMarla(2250, "sq-ft", "marla", "marla")}.` },
+      {
+        question: "Why do I get different marla values for the same area?",
+        answer:
+          "Because a marla is not the same size everywhere. The revenue standard is 272.25 sq ft, and 250 and 225 sq ft marlas are also used. Choose the standard that matches your documents.",
+      },
+      {
+        question: "How do I find the marla of a plot from its length and width?",
+        answer: "Multiply length by width in feet to get square feet, then divide by the marla size. The plot size calculator does both steps for you.",
+      },
+    ],
+    related: ["marla-to-sq-ft", "plot-size-calculator", "kanal-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "kanal-to-marla",
+    keywords: { primary: "kanal to marla", secondary: ["1 kanal to marla", "1 kanal in marla", "kanal marla"] },
+    unitCategory: "zameen",
+    from: "kanal",
+    to: "marla",
+    country: "pk",
+    title: `Kanal to Marla Converter â€“ 1 Kanal = ${zm(1, "kanal", "marla", 272.25)} Marla`,
+    updated: "2026-11-16",
+    metaDescription:
+      "Convert kanal to marla: 1 kanal is always 20 marla, whatever the marla size. Worked examples, a table from 1 to 100 kanal and quick answers to FAQs.",
+    h1: "Kanal to Marla Converter",
+    quickAnswer: `1 kanal = ${zm(1, "kanal", "marla", 272.25)} marla`,
+    intro: `Multiply kanal by 20. The answer is the same whichever marla size you use, because a kanal is defined as 20 marla; only its area changes: ${allMarla(1, "kanal", "sq-ft", "sq ft")}.`,
+    formula: "Marla = kanal Ã— 20",
+    examples: [
+      `1 kanal to marla: 1 Ã— 20 = ${zm(1, "kanal", "marla", 272.25)} marla`,
+      `0.5 kanal Ã— 20 = ${zm(0.5, "kanal", "marla", 272.25)} marla`,
+      `3 kanal Ã— 20 = ${zm(3, "kanal", "marla", 272.25)} marla`,
+    ],
+    faqs: [
+      {
+        question: "Does 1 kanal in marla change with a 225 sq ft marla?",
+        answer: `No. It is still ${zm(1, "kanal", "marla", 225)} marla. Only the square feet change: ${zm(1, "kanal", "sq-ft", 225)} sq ft with a 225 sq ft marla.`,
+      },
+      { question: "How many marla in half a kanal?", answer: `Half a kanal (0.5 kanal) is ${zm(0.5, "kanal", "marla", 272.25)} marla.` },
+      { question: "How many marla in 2 kanal?", answer: `2 kanal is ${zm(2, "kanal", "marla", 272.25)} marla.` },
+      {
+        question: "How many kanal are in 1 acre?",
+        answer: `1 acre is ${zm(1, "acre", "kanal", 272.25)} kanal with the 272.25 sq ft marla, ${zm(1, "acre", "kanal", 250)} kanal with a 250 sq ft marla, and ${zm(1, "acre", "kanal", 225)} kanal with a 225 sq ft marla.`,
+      },
+    ],
+    related: ["marla-to-kanal", "kanal-to-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "kanal-to-sq-ft",
+    keywords: { primary: "kanal to sq ft", secondary: ["1 kanal in square feet","kanal size"] },
+    unitCategory: "zameen",
+    from: "kanal",
+    to: "sq-ft",
+    country: "pk",
+    showPopularSizes: true,
+    title: "Kanal to Sq Ft (1 kanal = 5,445 sq ft) â€“ 3 Standards",
+    updated: "2026-11-09",
+    metaDescription:
+      "Convert kanal to sq ft. 1 kanal is 5,445, 5,000 or 4,500 square feet depending on the marla standard. Includes a full table.",
+    h1: "Kanal to Square Feet",
+    intro:
+      "1 kanal is 5,445 square feet in the 272.25 sq ft revenue standard, because a kanal is 20 marla. Land revenue records use the 272.25 sq ft marla. With a 250 sq ft marla a kanal is 5,000 sq ft, and with a 225 sq ft marla it is 4,500 sq ft.",
+    formula: "Square feet = kanal Ã— 20 Ã— marla size",
+    examples: [
+      "Half kanal = 2,722.5 sq ft (272.25 standard), 2,500 sq ft (250) or 2,250 sq ft (225)",
+      "1 kanal = 5,445 sq ft (272.25 standard), 5,000 sq ft (250) or 4,500 sq ft (225)",
+      "2 kanal = 10,890 sq ft (272.25 standard), 10,000 sq ft (250) or 9,000 sq ft (225)",
+    ],
+    faqs: [
+      {
+        question: "How many square feet in 1 kanal?",
+        answer:
+          "1 kanal is 5,445 sq ft with a 272.25 sq ft marla, 5,000 sq ft with a 250 sq ft marla, and 4,500 sq ft with a 225 sq ft marla.",
+      },
+      {
+        question: "How many square feet in half a kanal?",
+        answer:
+          "Half a kanal is 2,722.5 sq ft with a 272.25 sq ft marla, 2,500 sq ft with a 250 sq ft marla, and 2,250 sq ft with a 225 sq ft marla.",
+      },
+      {
+        question: "How many square feet in 2 kanal?",
+        answer:
+          "2 kanal is 10,890 sq ft with a 272.25 sq ft marla, 10,000 sq ft with a 250 sq ft marla, and 9,000 sq ft with a 225 sq ft marla.",
+      },
+      {
+        question: "Is 1 kanal 4,500 or 5,445 square feet?",
+        answer:
+          "It depends on the marla size. 5,445 sq ft uses the 272.25 sq ft revenue marla. 4,500 sq ft uses a 225 sq ft marla, which many housing societies use.",
+      },
+      {
+        question: "How many square yards in 1 kanal?",
+        answer:
+          "1 kanal is 605 sq yards with a 272.25 sq ft marla, 555.5556 sq yards with a 250 sq ft marla, and 500 sq yards with a 225 sq ft marla.",
+      },
+    ],
+    related: ["kanal-to-marla", "marla-to-sq-ft", "acre-to-kanal"],
+  },
+  {
+    category: "zameen",
+    slug: "acre-to-kanal",
+    keywords: { primary: "acre to kanal", secondary: ["acres to kanal","1 acre in kanal"] },
+    unitCategory: "zameen",
+    from: "acre",
+    to: "kanal",
+    country: "pk",
+    title: "Acre to Kanal Converter â€“ 1 acre = 8 Kanal",
+    metaDescription:
+      "Convert acre to kanal. 1 acre is 8 kanal with the 272.25 sq ft marla. See values for the 250 and 225 sq ft standards too.",
+    h1: "Acre to Kanal",
+    intro:
+      "1 acre is 8 kanal when a marla is 272.25 sq ft. An acre is always 43,560 sq ft, so with a smaller marla you get more kanal: 8.712 kanal with a 250 sq ft marla and 9.68 kanal with a 225 sq ft marla.",
+    formula: "Kanal = acre Ã— 43,560 Ã· (20 Ã— marla size)",
+    examples: [
+      "1 acre = 8 kanal (272.25 standard), 8.712 kanal (250) or 9.68 kanal (225)",
+      "2 acres = 16 kanal (272.25 standard), 17.424 kanal (250) or 19.36 kanal (225)",
+      "5 acres = 40 kanal (272.25 standard), 43.56 kanal (250) or 48.4 kanal (225)",
+    ],
+    faqs: [
+      {
+        question: "How many kanal in 1 acre?",
+        answer:
+          "1 acre is 8 kanal with a 272.25 sq ft marla, 8.712 kanal with a 250 sq ft marla, and 9.68 kanal with a 225 sq ft marla.",
+      },
+      {
+        question: "How many kanal in 2 acres?",
+        answer:
+          "2 acres is 16 kanal with a 272.25 sq ft marla, 17.424 kanal with a 250 sq ft marla, and 19.36 kanal with a 225 sq ft marla.",
+      },
+      {
+        question: "How many kanal in 5 acres?",
+        answer:
+          "5 acres is 40 kanal with a 272.25 sq ft marla, 43.56 kanal with a 250 sq ft marla, and 48.4 kanal with a 225 sq ft marla.",
+      },
+      {
+        question: "How many square feet in 1 acre?",
+        answer: "1 acre is 43,560 sq ft. This does not change with the marla standard.",
+      },
+      {
+        question: "How many marla in 1 acre?",
+        answer:
+          "1 acre is 160 marla with a 272.25 sq ft marla, 174.24 marla with a 250 sq ft marla, and 193.6 marla with a 225 sq ft marla.",
+      },
+    ],
+    related: ["acre-to-marla", "kanal-to-marla", "murabba-to-acre"],
+  },
+  {
+    category: "zameen",
+    slug: "acre-to-marla",
+    keywords: { primary: "acre to marla", secondary: ["acres to marla","1 acre in marla"] },
+    unitCategory: "zameen",
+    from: "acre",
+    to: "marla",
+    country: "pk",
+    title: "Acre to Marla Converter â€“ 1 acre = 160 Marla",
+    metaDescription:
+      "Convert acre to marla. 1 acre is 160 marla with the 272.25 sq ft marla, 174.24 with 250 sq ft and 193.6 with 225 sq ft.",
+    h1: "Acre to Marla",
+    intro:
+      "1 acre is 160 marla when a marla is 272.25 sq ft. An acre is always 43,560 sq ft, so with a 250 sq ft marla it is 174.24 marla, and with a 225 sq ft marla it is 193.6 marla.",
+    formula: "Marla = acre Ã— 43,560 Ã· marla size",
+    examples: [
+      "1 acre = 160 marla (272.25 standard), 174.24 marla (250) or 193.6 marla (225)",
+      "2 acres = 320 marla (272.25 standard), 348.48 marla (250) or 387.2 marla (225)",
+      "5 acres = 800 marla (272.25 standard), 871.2 marla (250) or 968 marla (225)",
+    ],
+    faqs: [
+      {
+        question: "How many marla in 1 acre?",
+        answer:
+          "1 acre is 160 marla with a 272.25 sq ft marla, 174.24 marla with a 250 sq ft marla, and 193.6 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "How many marla in 2 acres?",
+        answer:
+          "2 acres is 320 marla with a 272.25 sq ft marla, 348.48 marla with a 250 sq ft marla, and 387.2 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "How many marla in 5 acres?",
+        answer:
+          "5 acres is 800 marla with a 272.25 sq ft marla, 871.2 marla with a 250 sq ft marla, and 968 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "Why is 1 acre exactly 160 marla?",
+        answer:
+          "Because 43,560 sq ft divided by 272.25 sq ft is exactly 160. That is also why 1 acre is exactly 8 kanal in this standard.",
+      },
+      {
+        question: "How many marla is 1 killa?",
+        answer: `In Punjab a killa is used as 1 acre, so 1 killa is ${allMarla(1, "acre", "marla", "marla")}.`,
+      },
+    ],
+    related: ["acre-to-kanal", "marla-to-sq-ft", "acre-to-hectare"],
+    updated: "2026-11-20",
+  },
+  {
+    category: "zameen",
+    slug: "marla-to-sq-yard",
+    keywords: { primary: "marla to square yards", secondary: ["marla to sq yd", "marla to gaz", "5 marla in square yards"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-yd",
+    country: "pk",
+    title: "Marla to Square Yards â€“ 3 Marla Sizes (Gaz)",
+    updated: "2026-11-16",
+    metaDescription:
+      "Convert marla to square yards (gaz) with the 272.25, 250 or 225 sq ft marla. Marla to sq yd table for 1 to 20 marla, worked examples and FAQs.",
+    h1: "Marla to Square Yards (Gaz)",
+    quickAnswer: `1 marla = ${zm(1, "marla", "sq-yd", 272.25)} sq yd (272.25 sq ft marla)`,
+    intro:
+      "Multiply marla by the marla size, then divide by 9, because a square yard is 9 sq ft. In some cities, such as Karachi, plot sizes are usually given in square yards. Every value here names its marla standard.",
+    formula: "Square yards = marla Ã— marla size Ã· 9",
+    examples: [
+      `5 marla in square yards: ${allMarla(5, "marla", "sq-yd", "sq yd")}`,
+      `10 marla = ${allMarla(10, "marla", "sq-yd", "sq yd")}`,
+      `1 kanal (20 marla) = ${allMarla(20, "marla", "sq-yd", "sq yd")}`,
+    ],
+    tableRowSet: MARLA_ROWS,
+    tableAllChoices: true,
+    faqs: [
+      { question: "How many square yards in 1 marla?", answer: `1 marla is ${allMarla(1, "marla", "sq-yd", "sq yd")}.` },
+      { question: "How many square yards in 8 marla?", answer: `8 marla is ${allMarla(8, "marla", "sq-yd", "sq yd")}.` },
+      {
+        question: "Is a gaz the same as a square yard?",
+        answer: 'When talking about plot area, "gaz" usually means a square yard (9 sq ft). As a length, 1 gaz is 1 yard, which is 3 feet.',
+      },
+      { question: "How many square yards in 1 kanal?", answer: `1 kanal is ${allMarla(1, "kanal", "sq-yd", "sq yd")}.` },
+    ],
+    related: ["sq-yard-to-marla", "marla-to-sq-ft", "sq-ft-to-marla"],
+  },
+  {
+    category: "zameen",
+    slug: "marla-to-kanal",
+    keywords: { primary: "marla to kanal", secondary: ["marla in kanal", "how many kanal in marla"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "kanal",
+    country: "pk",
+    title: `Marla to Kanal Converter â€“ 20 Marla = ${zm(20, "marla", "kanal", 272.25)} Kanal`,
+    added: "2026-11-16",
+    metaDescription:
+      "Convert marla to kanal: 20 marla make 1 kanal with every marla size. Worked examples, a marla table from 1 to 100 and quick answers to common questions.",
+    h1: "Marla to Kanal Converter",
+    quickAnswer: `20 marla = ${zm(20, "marla", "kanal", 272.25)} kanal`,
+    intro: `Divide marla by 20. This works for every marla size, because a kanal is always 20 marla; only the area changes. 1 kanal is ${allMarla(1, "kanal", "sq-ft", "sq ft")}.`,
+    formula: "Kanal = marla Ã· 20",
+    examples: [
+      `5 marla Ã· 20 = ${zm(5, "marla", "kanal", 272.25)} kanal`,
+      `10 marla Ã· 20 = ${zm(10, "marla", "kanal", 272.25)} kanal`,
+      `30 marla Ã· 20 = ${zm(30, "marla", "kanal", 272.25)} kanal`,
+    ],
+    tableRowSet: [1, 2, 3, 5, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100],
+    faqs: [
+      { question: "How many kanal is 10 marla?", answer: `10 marla is ${zm(10, "marla", "kanal", 272.25)} kanal, which is half a kanal.` },
+      { question: "How many kanal is 40 marla?", answer: `40 marla is ${zm(40, "marla", "kanal", 272.25)} kanal.` },
+      {
+        question: "Is 10 marla still half a kanal with a 225 sq ft marla?",
+        answer: `Yes, it is ${zm(10, "marla", "kanal", 225)} kanal with any marla size. Only the square feet change: 10 marla is ${allMarla(10, "marla", "sq-ft", "sq ft")}.`,
+      },
+      { question: "How many marla is 1.5 kanal?", answer: `1.5 kanal is ${zm(1.5, "kanal", "marla", 272.25)} marla.` },
+    ],
+    related: ["kanal-to-marla", "marla-to-sq-ft", "acre-to-marla"],
+  },
+  {
+    category: "zameen",
+    slug: "sq-yard-to-marla",
+    keywords: { primary: "square yards to marla", secondary: ["gaz to marla", "sq yd to marla", "square yard to marla"] },
+    unitCategory: "zameen",
+    from: "sq-yd",
+    to: "marla",
+    country: "pk",
+    title: "Square Yards to Marla â€“ 3 Marla Sizes (Gaz)",
+    added: "2026-11-16",
+    metaDescription:
+      "Convert square yards to marla with the 272.25, 250 or 225 sq ft marla, with a sq yd table, worked examples and clear answers for plot sizes.",
+    h1: "Square Yards to Marla Converter",
+    quickAnswer: `120 sq yd = ${zm(120, "sq-yd", "marla", 272.25)} marla (272.25 sq ft marla)`,
+    intro:
+      "Multiply square yards by 9 to get square feet, then divide by the marla size. Plot sizes are often given in gaz (square yards), so gaz to marla is a common question when comparing plots. Every result here names its marla standard.",
+    formula: "Marla = square yards Ã— 9 Ã· marla size (272.25, 250 or 225 sq ft)",
+    examples: [
+      `120 sq yd = ${allMarla(120, "sq-yd", "marla", "marla")}`,
+      `200 sq yd = ${allMarla(200, "sq-yd", "marla", "marla")}`,
+      `500 sq yd = ${allMarla(500, "sq-yd", "marla", "marla")}`,
+    ],
+    tableRowSet: [25, 50, 100, 120, 125, 150, 200, 240, 250, 300, 400, 500, 1000],
+    tableAllChoices: true,
+    faqs: [
+      { question: "How many marla is 100 square yards?", answer: `100 sq yd is ${allMarla(100, "sq-yd", "marla", "marla")}.` },
+      { question: "How many marla is 240 square yards?", answer: `240 sq yd is ${allMarla(240, "sq-yd", "marla", "marla")}.` },
+      { question: "How many square yards make 1 marla?", answer: `1 marla is ${allMarla(1, "marla", "sq-yd", "sq yd")}.` },
+      {
+        question: "What does gaz mean on a plot?",
+        answer: 'For plot area, "gaz" usually means a square yard, which is 9 sq ft. As a length, 1 gaz is 1 yard, or 3 feet.',
+      },
+    ],
+    related: ["marla-to-sq-yard", "sq-ft-to-marla", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "murabba-to-acre",
+    keywords: { primary: "murabba to acre", secondary: ["1 murabba in acres","murabba size"] },
+    unitCategory: "zameen",
+    from: "murabba",
+    to: "acre",
+    country: "pk",
+    title: "Murabba to Acre Converter â€“ 1 Murabba = 25 acres",
+    metaDescription:
+      "Convert murabba to acres. 1 murabba is 25 acres. See 2 and 4 murabba in acres, and a murabba in kanal and square feet.",
+    h1: "Murabba to Acre",
+    intro:
+      "1 murabba is 25 acres, which is 1,089,000 square feet. A murabba is a traditional unit for agricultural land, used mainly in Punjab. With the 272.25 sq ft marla, 1 murabba is 200 kanal.",
+    formula: "Acres = murabba Ã— 25",
+    examples: [
+      "1 murabba = 25 acres",
+      "2 murabba = 50 acres",
+      "4 murabba = 100 acres",
+    ],
+    faqs: [
+      {
+        question: "How many acres in 1 murabba?",
+        answer: "1 murabba is 25 acres.",
+      },
+      {
+        question: "How many kanal in 1 murabba?",
+        answer:
+          "1 murabba is 200 kanal with a 272.25 sq ft marla. With a 250 sq ft marla it is 217.8 kanal, and with a 225 sq ft marla it is 242 kanal.",
+      },
+      {
+        question: "How many square feet in 1 murabba?",
+        answer: "1 murabba is 1,089,000 sq ft (25 Ã— 43,560 sq ft).",
+      },
+      {
+        question: "How many hectares in 1 murabba?",
+        answer: "1 murabba (25 acres) is about 10.1171 hectares.",
+      },
+      {
+        question: "Where is the murabba used?",
+        answer:
+          "The murabba is used mainly for agricultural land in Punjab. For plots and houses, marla and kanal are more common.",
+      },
+    ],
+    related: ["acre-to-kanal", "acre-to-hectare", "acre-to-marla"],
+  },
+  {
+    category: "zameen",
+    slug: "acre-to-hectare",
+    keywords: { primary: "acre to hectare", secondary: ["acres to hectares","hectare to acre"] },
+    unitCategory: "zameen",
+    from: "acre",
+    to: "hectare",
+    country: "pk",
+    title: "Acre to Hectare Converter â€“ 1 acre = 0.4047 ha",
+    metaDescription:
+      "Convert acres to hectares. 1 acre is 0.4047 hectares and 1 hectare is 2.4711 acres. Includes a full acre to hectare table.",
+    h1: "Acre to Hectare",
+    intro:
+      "1 acre is about 0.4047 hectares, and 1 hectare is about 2.4711 acres. An acre is 43,560 sq ft and a hectare is 10,000 square meters.",
+    formula: "Hectares = acres Ã— 0.4047 (more exactly, acres Ã— 43,560 Ã· 107,639.1)",
+    examples: [
+      "1 acre = 0.4047 hectares",
+      "10 acres = 4.0469 hectares",
+      "25 acres (1 murabba) = 10.1171 hectares",
+    ],
+    faqs: [
+      {
+        question: "How many hectares in 1 acre?",
+        answer: "1 acre is about 0.4047 hectares.",
+      },
+      {
+        question: "How many acres in 1 hectare?",
+        answer: "1 hectare is about 2.4711 acres.",
+      },
+      {
+        question: "How many hectares in 100 acres?",
+        answer: "100 acres is about 40.4686 hectares.",
+      },
+      {
+        question: "Is a hectare bigger than an acre?",
+        answer: "Yes. A hectare is about 2.47 times the size of an acre.",
+      },
+      {
+        question: "How many hectares in 1 murabba?",
+        answer: "1 murabba is 25 acres, which is about 10.1171 hectares.",
+      },
+    ],
+    related: ["acre-to-kanal", "murabba-to-acre", "acre-to-marla"],
+  },
+  {
+    category: "zameen",
+    slug: "plot-size-calculator",
+    keywords: { primary: "plot size calculator", secondary: ["plot area calculator","plot size in marla"] },
+    unitCategory: "zameen",
+    tool: "plot",
+    country: "pk",
+    title: "Plot Size Calculator â€“ Length Ã— Width to Marla",
+    metaDescription:
+      "Plot size calculator: enter length and width in feet to get the area in square feet, marla, kanal and square yards, with all 3 marla sizes.",
+    h1: "Plot Size Calculator",
+    intro:
+      "Enter the length and width of your plot in feet to see its area in square feet, marla, kanal and square yards. A 25 Ã— 50 ft plot is 1,250 sq ft, which is 4.5914 marla with the 272.25 sq ft marla or exactly 5 marla with a 250 sq ft marla.",
+    formula: "Area (sq ft) = length (ft) Ã— width (ft), then marla = sq ft Ã· marla size",
+    examples: [
+      "25 Ã— 50 ft = 1,250 sq ft = 4.5914 marla (272.25 standard), 5 marla (250) or 5.5556 marla (225)",
+      "30 Ã— 60 ft = 1,800 sq ft = 6.6116 marla (272.25 standard), 7.2 marla (250) or 8 marla (225)",
+      "40 Ã— 80 ft = 3,200 sq ft = 11.7539 marla (272.25 standard), 12.8 marla (250) or 14.2222 marla (225)",
+    ],
+    faqs: [
+      {
+        question: "How many marla is a 25 Ã— 50 plot?",
+        answer:
+          "A 25 Ã— 50 ft plot is 1,250 sq ft: 4.5914 marla with a 272.25 sq ft marla, 5 marla with a 250 sq ft marla, and 5.5556 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "How many marla is a 30 Ã— 60 plot?",
+        answer:
+          "A 30 Ã— 60 ft plot is 1,800 sq ft: 6.6116 marla with a 272.25 sq ft marla, 7.2 marla with a 250 sq ft marla, and 8 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "How many marla is a 40 Ã— 80 plot?",
+        answer:
+          "A 40 Ã— 80 ft plot is 3,200 sq ft: 11.7539 marla with a 272.25 sq ft marla, 12.8 marla with a 250 sq ft marla, and 14.2222 marla with a 225 sq ft marla.",
+      },
+      {
+        question: "How do I calculate plot size in marla?",
+        answer:
+          "Multiply length by width in feet to get square feet. Then divide by the marla size used for your plot: 272.25, 250 or 225 sq ft.",
+      },
+      {
+        question: "What if my plot is not a rectangle?",
+        answer:
+          "This calculator works for rectangular plots. For other shapes, split the plot into rectangles, add up their square feet, and convert the total.",
+      },
+    ],
+    related: ["sq-ft-to-marla", "marla-to-sq-ft", "kanal-to-sq-ft"],
+  },
+
+  // -------------------------------------------------------------------------
+  // ZAMEEN: popular plot sizes (PlotSizeAnswer)
+  // -------------------------------------------------------------------------
+  {
+    category: "zameen",
+    slug: "3-marla-in-sq-ft",
+    keywords: { primary: "3 marla in sq ft", secondary: ["3 marla plot size","3 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 3,
+    country: "pk",
+    title: "3 Marla in Sq Ft â€“ 816.75, 750 or 675 Sq Ft",
+    metaDescription:
+      "3 marla in sq ft: 816.75 sq ft (272.25 standard), 750 sq ft (250) or 675 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "3 Marla in Square Feet",
+    intro:
+      "3 marla is 816.75 square feet with the 272.25 sq ft revenue marla, 750 sq ft with a 250 sq ft marla, and 675 sq ft with a 225 sq ft marla. 3 marla is 0.15 kanal, one of the smallest plot sizes listed here.",
+    formula: "Square feet = 3 Ã— marla size",
+    faqs: [
+      {
+        question: "Why does 3 marla have three different sizes in sq ft?",
+        answer:
+          "Because the marla itself is not the same everywhere. With a 272.25 sq ft marla, 3 marla is 816.75 sq ft; with 250 sq ft it is 750 sq ft; with 225 sq ft it is 675 sq ft.",
+      },
+      {
+        question: "How many 3 marla plots fit in 1 kanal?",
+        answer: "1 kanal is 20 marla, so it holds 6 full 3 marla plots (18 marla) with 2 marla left over.",
+      },
+      {
+        question: "How do I work out 3 marla in square feet myself?",
+        answer:
+          "Multiply 3 by the marla size used for your plot. For example, 3 Ã— 272.25 = 816.75 sq ft, 3 Ã— 250 = 750 sq ft, and 3 Ã— 225 = 675 sq ft.",
+      },
+      {
+        question: "Is 3 marla bigger than 800 square feet?",
+        answer:
+          "Only with the 272.25 sq ft marla, where 3 marla is 816.75 sq ft. With a 250 sq ft marla it is 750 sq ft, and with a 225 sq ft marla it is 675 sq ft.",
+      },
+    ],
+    related: ["5-marla-in-sq-ft", "7-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "5-marla-in-sq-ft",
+    keywords: { primary: "5 marla in sq ft", secondary: ["5 marla plot size","5 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 5,
+    country: "pk",
+    title: "5 Marla in Sq Ft â€“ 1,361.25, 1,250 or 1,125 Sq Ft",
+    updated: "2026-11-09",
+    metaDescription:
+      "5 marla in sq ft: 1,361.25 sq ft (272.25 standard), 1,250 sq ft (250) or 1,125 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "5 Marla in Square Feet",
+    intro:
+      "5 marla is 1,361.25 square feet with the 272.25 sq ft revenue marla, 1,250 sq ft with a 250 sq ft marla, and 1,125 sq ft with a 225 sq ft marla. For example, a 25 Ã— 45 ft plot is 1,125 sq ft, which is 5 marla at the 225 sq ft standard.",
+    formula: "Square feet = 5 Ã— marla size",
+    faqs: [
+      {
+        question: "Is a 25 Ã— 45 ft plot 5 marla?",
+        answer:
+          "25 Ã— 45 ft is 1,125 sq ft. That is exactly 5 marla with a 225 sq ft marla, 4.5 marla with a 250 sq ft marla, and about 4.1322 marla with a 272.25 sq ft marla.",
+      },
+      {
+        question: "What part of a kanal is 5 marla?",
+        answer: "5 marla is a quarter of a kanal (0.25 kanal), whichever marla size is used. Four 5 marla plots make 1 kanal.",
+      },
+      {
+        question: "Is 5 marla the same as 125 square yards?",
+        answer:
+          "Only with a 225 sq ft marla. With the 272.25 sq ft marla, 5 marla is 151.25 sq yd, and with a 250 sq ft marla it is 138.8889 sq yd.",
+      },
+      {
+        question: "Which marla size should I use for a 5 marla plot?",
+        answer:
+          "Use the marla size given in your plot documents. The revenue standard is 272.25 sq ft, while many housing societies use 225 or 250 sq ft.",
+      },
+    ],
+    related: ["3-marla-in-sq-ft", "7-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "7-marla-in-sq-ft",
+    keywords: { primary: "7 marla in sq ft", secondary: ["7 marla plot size","7 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 7,
+    country: "pk",
+    title: "7 Marla in Sq Ft â€“ 1,905.75, 1,750 or 1,575 Sq Ft",
+    metaDescription:
+      "7 marla in sq ft: 1,905.75 sq ft (272.25 standard), 1,750 sq ft (250) or 1,575 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "7 Marla in Square Feet",
+    intro:
+      "7 marla is 1,905.75 square feet with the 272.25 sq ft revenue marla, 1,750 sq ft with a 250 sq ft marla, and 1,575 sq ft with a 225 sq ft marla. That is 0.35 kanal.",
+    formula: "Square feet = 7 Ã— marla size",
+    faqs: [
+      {
+        question: "How many square yards is 7 marla?",
+        answer:
+          "7 marla is 211.75 sq yd with a 272.25 sq ft marla, 194.4444 sq yd with a 250 sq ft marla, and 175 sq yd with a 225 sq ft marla.",
+      },
+      {
+        question: "What is 7 marla in square meters?",
+        answer: "With the 272.25 sq ft marla, 7 marla is about 177.05 square meters.",
+      },
+      {
+        question: "Can 7 marla be split into two equal plots?",
+        answer:
+          "Yes, into two plots of 3.5 marla each. Each half is 952.875 sq ft with a 272.25 sq ft marla, 875 sq ft with 250 sq ft, or 787.5 sq ft with 225 sq ft.",
+      },
+      {
+        question: "Is 7 marla more than a third of a kanal?",
+        answer: "Yes, a little. 7 marla is 0.35 kanal, and a third of a kanal is about 0.3333 kanal (6.6667 marla).",
+      },
+    ],
+    related: ["5-marla-in-sq-ft", "8-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "8-marla-in-sq-ft",
+    keywords: { primary: "8 marla in sq ft", secondary: ["8 marla plot size","8 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 8,
+    country: "pk",
+    title: "8 Marla in Sq Ft â€“ 2,178, 2,000 or 1,800 Sq Ft",
+    updated: "2026-11-09",
+    metaDescription:
+      "8 marla in sq ft: 2,178 sq ft (272.25 standard), 2,000 sq ft (250) or 1,800 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "8 Marla in Square Feet",
+    intro:
+      "8 marla is 2,178 square feet with the 272.25 sq ft revenue marla, 2,000 sq ft with a 250 sq ft marla, and 1,800 sq ft with a 225 sq ft marla. For example, a 30 Ã— 60 ft plot is 1,800 sq ft, which is 8 marla at the 225 sq ft standard.",
+    formula: "Square feet = 8 Ã— marla size",
+    faqs: [
+      {
+        question: "Which marla standard makes 8 marla a round 2,000 sq ft?",
+        answer:
+          "The 250 sq ft marla: 8 Ã— 250 = 2,000 sq ft. With a 272.25 sq ft marla, 8 marla is 2,178 sq ft, and with a 225 sq ft marla it is 1,800 sq ft.",
+      },
+      {
+        question: "How many marla is a 30 Ã— 60 ft plot?",
+        answer:
+          "30 Ã— 60 ft is 1,800 sq ft, which is exactly 8 marla when a marla is 225 sq ft. With the 272.25 sq ft marla, the same plot is about 6.6116 marla.",
+      },
+      {
+        question: "If 8 marla is sold from a 1 kanal plot, how much land is left?",
+        answer:
+          "12 marla is left, because 1 kanal is 20 marla. That is 3,267 sq ft with a 272.25 sq ft marla, 3,000 sq ft with 250 sq ft, or 2,700 sq ft with 225 sq ft.",
+      },
+      {
+        question: "Is 8 marla bigger than 200 square meters?",
+        answer: "Yes, just. With the 272.25 sq ft marla, 8 marla is about 202.3428 square meters.",
+      },
+    ],
+    related: ["7-marla-in-sq-ft", "10-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "10-marla-in-sq-ft",
+    keywords: { primary: "10 marla in sq ft", secondary: ["10 marla plot size","10 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 10,
+    country: "pk",
+    title: "10 Marla in Sq Ft â€“ 2,722.5, 2,500 or 2,250 Sq Ft",
+    metaDescription:
+      "10 marla in sq ft: 2,722.5 sq ft (272.25 standard), 2,500 sq ft (250) or 2,250 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "10 Marla in Square Feet",
+    intro:
+      "10 marla is 2,722.5 square feet with the 272.25 sq ft revenue marla, 2,500 sq ft with a 250 sq ft marla, and 2,250 sq ft with a 225 sq ft marla. 10 marla is exactly half a kanal.",
+    formula: "Square feet = 10 Ã— marla size",
+    faqs: [
+      {
+        question: "Is 10 marla half a kanal?",
+        answer: "Yes. A kanal is 20 marla, so 10 marla is always half a kanal.",
+      },
+      {
+        question: "How many 10 marla plots can be made from 1 acre?",
+        answer:
+          "In area, 16. With the 272.25 sq ft marla, 1 acre is 160 marla, which equals 16 plots of 10 marla.",
+      },
+      {
+        question: "Is a 10 marla plot twice the size of a 5 marla plot?",
+        answer:
+          "Yes, if both use the same marla size. With the 272.25 sq ft marla, 10 marla is 2,722.5 sq ft and 5 marla is 1,361.25 sq ft.",
+      },
+      {
+        question: "Is 10 marla 2,500 or 2,722.5 square feet?",
+        answer:
+          "Both are correct for different marla sizes: 2,722.5 sq ft with a 272.25 sq ft marla and 2,500 sq ft with a 250 sq ft marla. With a 225 sq ft marla it is 2,250 sq ft.",
+      },
+    ],
+    related: ["8-marla-in-sq-ft", "12-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "12-marla-in-sq-ft",
+    keywords: { primary: "12 marla in sq ft", secondary: ["12 marla plot size","12 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 12,
+    country: "pk",
+    title: "12 Marla in Sq Ft â€“ 3,267, 3,000 or 2,700 Sq Ft",
+    metaDescription:
+      "12 marla in sq ft: 3,267 sq ft (272.25 standard), 3,000 sq ft (250) or 2,700 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "12 Marla in Square Feet",
+    intro:
+      "12 marla is 3,267 square feet with the 272.25 sq ft revenue marla, 3,000 sq ft with a 250 sq ft marla, and 2,700 sq ft with a 225 sq ft marla. That is 0.6 kanal.",
+    formula: "Square feet = 12 Ã— marla size",
+    faqs: [
+      {
+        question: "How much bigger is 12 marla than 10 marla?",
+        answer:
+          "The difference is 2 marla: 544.5 sq ft with a 272.25 sq ft marla, 500 sq ft with 250 sq ft, or 450 sq ft with 225 sq ft.",
+      },
+      {
+        question: "A 12 marla plot is listed as 3,000 sq ft. Which marla size is that?",
+        answer: "The 250 sq ft marla, because 3,000 Ã· 12 = 250.",
+      },
+      {
+        question: "What is 12 marla in hectares?",
+        answer: "With the 272.25 sq ft marla, 12 marla is about 0.0304 hectares (about 303.5142 square meters).",
+      },
+      {
+        question: "Can a 12 marla plot be divided into a 5 marla and a 7 marla plot?",
+        answer:
+          "Yes, in area: 5 + 7 = 12 marla. With the 272.25 sq ft marla, that is 1,361.25 sq ft plus 1,905.75 sq ft, which makes 3,267 sq ft.",
+      },
+    ],
+    related: ["10-marla-in-sq-ft", "15-marla-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "15-marla-in-sq-ft",
+    keywords: { primary: "15 marla in sq ft", secondary: ["15 marla plot size","15 marla in square feet"] },
+    unitCategory: "zameen",
+    from: "marla",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 15,
+    country: "pk",
+    title: "15 Marla in Sq Ft â€“ 4,083.75, 3,750 or 3,375 Sq Ft",
+    metaDescription:
+      "15 marla in sq ft: 4,083.75 sq ft (272.25 standard), 3,750 sq ft (250) or 3,375 sq ft (225). Also shown in sq yards, sq meters, kanal and acres.",
+    h1: "15 Marla in Square Feet",
+    intro:
+      "15 marla is 4,083.75 square feet with the 272.25 sq ft revenue marla, 3,750 sq ft with a 250 sq ft marla, and 3,375 sq ft with a 225 sq ft marla. That is three quarters of a kanal.",
+    formula: "Square feet = 15 Ã— marla size",
+    faqs: [
+      {
+        question: "Is 15 marla closer to 10 marla or to 1 kanal?",
+        answer:
+          "It is exactly in the middle: 5 marla more than 10 marla and 5 marla less than 1 kanal (20 marla). With the 272.25 sq ft marla, 5 marla is 1,361.25 sq ft.",
+      },
+      {
+        question: "How big is the gap between the 272.25 and 225 sq ft standards for 15 marla?",
+        answer: "708.75 sq ft. 15 marla is 4,083.75 sq ft with a 272.25 sq ft marla but 3,375 sq ft with a 225 sq ft marla.",
+      },
+      {
+        question: "What is 15 marla in acres?",
+        answer:
+          "About 0.0938 acre with a 272.25 sq ft marla, 0.0861 acre with a 250 sq ft marla, and 0.0775 acre with a 225 sq ft marla.",
+      },
+      {
+        question: "Is 15 marla three quarters of a kanal?",
+        answer: "Yes. 15 out of 20 marla is 0.75 kanal, whichever marla size is used.",
+      },
+    ],
+    related: ["12-marla-in-sq-ft", "1-kanal-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "1-kanal-in-sq-ft",
+    keywords: { primary: "1 kanal in sq ft", secondary: ["1 kanal plot size","1 kanal in square feet"] },
+    unitCategory: "zameen",
+    from: "kanal",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 1,
+    country: "pk",
+    title: "1 Kanal in Sq Ft â€“ 5,445, 5,000 or 4,500 Sq Ft",
+    updated: "2026-11-09",
+    metaDescription:
+      "1 kanal in sq ft: 5,445 sq ft (272.25 standard), 5,000 sq ft (250) or 4,500 sq ft (225). Also shown in sq yards, sq meters, marla and acres.",
+    h1: "1 Kanal in Square Feet",
+    intro:
+      "1 kanal is 5,445 square feet with the 272.25 sq ft revenue marla, 5,000 sq ft with a 250 sq ft marla, and 4,500 sq ft with a 225 sq ft marla. For example, a 50 Ã— 90 ft plot is 4,500 sq ft, which is 1 kanal at the 225 sq ft standard.",
+    formula: "Square feet = 20 Ã— marla size",
+    faqs: [
+      {
+        question: "Is 1 kanal always 20 marla?",
+        answer:
+          "Yes. A kanal is always 20 marla. Only its size in square feet changes with the marla size: 5,445, 5,000 or 4,500 sq ft.",
+      },
+      {
+        question: "Is 1 kanal more than 500 square yards?",
+        answer:
+          "With a 272.25 sq ft marla, 1 kanal is 605 sq yd. With 250 sq ft it is 555.5556 sq yd, and with 225 sq ft it is exactly 500 sq yd.",
+      },
+      {
+        question: "What part of an acre is 1 kanal?",
+        answer: "With the 272.25 sq ft marla, 1 kanal is one eighth of an acre (0.125 acre).",
+      },
+      {
+        question: "Is 1 kanal about 500 square meters?",
+        answer:
+          "With the 272.25 sq ft marla, yes: about 505.8571 square meters. With a 250 sq ft marla it is about 464.5152 mÂ², and with a 225 sq ft marla about 418.0637 mÂ².",
+      },
+    ],
+    related: ["15-marla-in-sq-ft", "2-kanal-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "2-kanal-in-sq-ft",
+    keywords: { primary: "2 kanal in sq ft", secondary: ["2 kanal plot size","2 kanal in square feet"] },
+    unitCategory: "zameen",
+    from: "kanal",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 2,
+    country: "pk",
+    title: "2 Kanal in Sq Ft â€“ 10,890, 10,000 or 9,000 Sq Ft",
+    metaDescription:
+      "2 kanal in sq ft: 10,890 sq ft (272.25 standard), 10,000 sq ft (250) or 9,000 sq ft (225). Also shown in sq yards, sq meters, marla and acres.",
+    h1: "2 Kanal in Square Feet",
+    intro:
+      "2 kanal is 10,890 square feet with the 272.25 sq ft revenue marla, 10,000 sq ft with a 250 sq ft marla, and 9,000 sq ft with a 225 sq ft marla. That is 40 marla, or a quarter acre in the revenue standard.",
+    formula: "Square feet = 40 Ã— marla size",
+    faqs: [
+      {
+        question: "Is 2 kanal a quarter of an acre?",
+        answer:
+          "Yes, with the 272.25 sq ft marla: 2 kanal is 10,890 sq ft and 1 acre is 43,560 sq ft, so 2 kanal is exactly 0.25 acre.",
+      },
+      {
+        question: "How many marla is 2 kanal?",
+        answer: "2 kanal is 40 marla.",
+      },
+      {
+        question: "How long would each side be if 2 kanal were a perfect square?",
+        answer:
+          "About 104.3552 ft with a 272.25 sq ft marla (10,890 sq ft), exactly 100 ft with a 250 sq ft marla (10,000 sq ft), and about 94.8683 ft with a 225 sq ft marla (9,000 sq ft).",
+      },
+      {
+        question: "Is 2 kanal 10,000 square feet?",
+        answer:
+          "Yes, with a 250 sq ft marla. With the 272.25 sq ft marla, 2 kanal is 10,890 sq ft, and with a 225 sq ft marla it is 9,000 sq ft.",
+      },
+    ],
+    related: ["1-kanal-in-sq-ft", "4-kanal-in-sq-ft", "marla-to-sq-ft"],
+  },
+  {
+    category: "zameen",
+    slug: "4-kanal-in-sq-ft",
+    keywords: { primary: "4 kanal in sq ft", secondary: ["4 kanal plot size","4 kanal in square feet"] },
+    unitCategory: "zameen",
+    from: "kanal",
+    to: "sq-ft",
+    tool: "plot-size",
+    size: 4,
+    country: "pk",
+    title: "4 Kanal in Sq Ft â€“ 21,780, 20,000 or 18,000 Sq Ft",
+    metaDescription:
+      "4 kanal in sq ft: 21,780 sq ft (272.25 standard), 20,000 sq ft (250) or 18,000 sq ft (225). Also shown in sq yards, sq meters, marla and acres.",
+    h1: "4 Kanal in Square Feet",
+    intro:
+      "4 kanal is 21,780 square feet with the 272.25 sq ft revenue marla, 20,000 sq ft with a 250 sq ft marla, and 18,000 sq ft with a 225 sq ft marla. In the revenue standard, that is exactly half an acre.",
+    formula: "Square feet = 80 Ã— marla size",
+    faqs: [
+      {
+        question: "How many acres is 4 kanal?",
+        answer:
+          "Exactly 0.5 acre with the 272.25 sq ft marla, about 0.4591 acre with a 250 sq ft marla, and about 0.4132 acre with a 225 sq ft marla.",
+      },
+      {
+        question: "How many 10 marla plots does 4 kanal equal?",
+        answer: "8. 4 kanal is 80 marla, and 80 Ã· 10 = 8, as long as both use the same marla size.",
+      },
+      {
+        question: "Is 4 kanal about a fifth of a hectare?",
+        answer:
+          "Yes, roughly. With the 272.25 sq ft marla, 4 kanal is about 0.2023 hectares (about 2,023.4282 square meters).",
+      },
+      {
+        question: "Why might 4 kanal be listed as 18,000 sq ft?",
+        answer:
+          "Because that uses a 225 sq ft marla: 80 marla Ã— 225 = 18,000 sq ft. With the 272.25 sq ft revenue marla, 4 kanal is 21,780 sq ft.",
+      },
+    ],
+    related: ["2-kanal-in-sq-ft", "1-kanal-in-sq-ft", "marla-to-sq-ft"],
+  },
+
+  // -------------------------------------------------------------------------
+  // LENGTH
+  // -------------------------------------------------------------------------
+  {
+    category: "length",
+    slug: "cm-to-inch",
+    keywords: { primary: "cm to inches", secondary: ["centimeters to inches", "cm to inch", "cm to in", "how many inches in a centimeter"] },
+    unitCategory: "length",
+    from: "cm",
+    to: "inch",
+    country: "global",
+    title: `CM to Inches Converter â€“ 1 cm = ${cmIn(1)} in`,
+    metaDescription: `Convert cm to inches instantly: 1 cm = ${cmIn(1)} in. Centimeters to inches formula, worked examples, a table from 1 to 100 cm and quick FAQs.`,
+    h1: "CM to Inches Converter",
+    quickAnswer: `1 cm = ${cmIn(1)} in`,
+    intro: "An inch is exactly 2.54 centimeters, so to go from cm to in you divide by 2.54. The rule is the same for centimetres to inches in British spelling.",
+    formula: "Inches = cm Ã· 2.54",
+    examples: [
+      `10 cm to inches: 10 Ã· 2.54 = ${cmIn(10)} in`,
+      `30 cm Ã· 2.54 = ${cmIn(30)} in`,
+      `70 cm in inches: 70 Ã· 2.54 = ${cmIn(70)} in`,
+    ],
+    tableRows: [70],
+    faqs: [
+      { question: "How many inches in a centimeter?", answer: `There are ${cmIn(1)} inches in one centimeter, because 1 Ã· 2.54 = ${cmIn(1)}.` },
+      { question: "What is 1 cm to inches?", answer: `1 cm is ${cmIn(1)} in, roughly four tenths of an inch.` },
+      { question: "How do you convert cm to inches?", answer: `Divide the centimeters by 2.54. For example, 100 cm Ã· 2.54 = ${cmIn(100)} in.` },
+      { question: "Is there a quick cm to inch rule?", answer: `Multiply by 0.4 for a rough answer: 50 cm Ã— 0.4 = 20 in, close to the exact ${cmIn(50)} in.` },
+    ],
+    related: ["inch-to-cm", "cm-to-m", "feet-to-cm"],
+    updated: "2026-11-15",
+    extra: {
+      heading: "Common mistake: multiplying instead of dividing",
+      text: "Converting centimeters into inches, the number always gets smaller, because an inch is longer than a centimeter. 30 cm is about 11.81 inches, not 76.2 (that is 30 Ã— 2.54, the wrong way round). If your answer is bigger than what you started with, divide by 2.54 instead.",
+    },
+  },
+  {
+    category: "length",
+    slug: "inch-to-cm",
+    keywords: { primary: "inches to cm", secondary: ["inch to cm","inches in cm"] },
+    unitCategory: "length",
+    from: "inch",
+    to: "cm",
+    country: "global",
+    title: "Inches to CM Converter â€“ 1 in = 2.54 cm",
+    metaDescription: "1 inch = 2.54 cm exactly. Convert any length with this inches to cm converter, plus a conversion table from 1 to 100 inches and quick FAQs.",
+    h1: "Inches to Centimeters",
+    intro: "1 inch is exactly 2.54 centimeters. To convert, multiply inches by 2.54.",
+    formula: "Centimeters = inches Ã— 2.54",
+    faqs: [
+      { question: "How many cm in 1 inch?", answer: "1 inch is exactly 2.54 cm." },
+      { question: "How many cm in 6 inches?", answer: "6 inches is 15.24 cm." },
+      { question: "How many cm in 12 inches?", answer: "12 inches (1 foot) is 30.48 cm." },
+    ],
+    related: ["cm-to-inch", "feet-to-cm", "meter-to-feet"],
+    updated: "2026-11-11",
+    extra: {
+      heading: "Real-world example: screen sizes",
+      text: "TV, monitor and phone screens are measured in inches along the diagonal, from one corner to the opposite corner. A 55-inch TV is 55 Ã— 2.54 = 139.7 cm corner to corner. Its width is less than that, so measure the width separately before buying a stand or a wall space.",
+    },
+  },
+  {
+    category: "length",
+    slug: "feet-to-cm",
+    keywords: { primary: "feet to cm", secondary: ["height in cm","feet and inches to cm"] },
+    unitCategory: "length",
+    from: "foot",
+    to: "cm",
+    tool: "feet-inches",
+    country: "global",
+    title: "Feet to CM (1 ft = 30.48 cm) â€“ Height Converter & Chart",
+    updated: "2026-11-09",
+    metaDescription:
+      "5 ft 4 in = 162.56 cm. Enter your height in feet and inches with this feet to cm converter, then see a full conversion table and FAQs.",
+    h1: "Feet and Inches to Centimeters",
+    intro:
+      "1 foot is exactly 30.48 cm and 1 inch is 2.54 cm, so a height of 5 ft 4 in is 162.56 cm. Enter feet and inches together to convert your height.",
+    formula: "Centimeters = feet Ã— 30.48 + inches Ã— 2.54",
+    faqs: [
+      { question: "How many cm is 5 ft 4 in?", answer: "5 ft 4 in is 162.56 cm." },
+      { question: "How many cm is 5 ft 8 in?", answer: "5 ft 8 in is 172.72 cm." },
+      { question: "What is 6 feet in cm?", answer: "6 feet is 182.88 cm." },
+    ],
+    related: ["inch-to-cm", "cm-to-inch", "meter-to-feet"],
+  },
+  {
+    category: "length",
+    slug: "km-to-miles",
+    keywords: { primary: "km to miles", secondary: ["kilometers to miles","km in miles"] },
+    unitCategory: "length",
+    from: "km",
+    to: "mile",
+    country: "global",
+    title: "KM to Miles Converter â€“ 1 km = 0.6214 mi",
+    metaDescription: "1 km = 0.6214 miles. Convert distances with this km to miles converter, including a table from 1 to 100 km and answers to common questions.",
+    h1: "Kilometers to Miles",
+    intro: "1 kilometer is about 0.6214 miles. To convert, divide kilometers by 1.609344.",
+    formula: "Miles = km Ã· 1.609344",
+    faqs: [
+      { question: "How many miles in 1 km?", answer: "1 km is about 0.6214 miles." },
+      { question: "How many miles is 10 km?", answer: "10 km is about 6.2137 miles." },
+      { question: "How many km in 1 mile?", answer: "1 mile is about 1.6093 km." },
+    ],
+    related: ["meter-to-feet", "cm-to-inch", "feet-to-cm"],
+    updated: "2026-11-11",
+    extra: {
+      heading: "Real-world example: running distances",
+      text: "Race distances are set in kilometers. A 5K run is 5 km, about 3.107 miles, a 10K is about 6.214 miles, and a marathon is 42.195 km, about 26.219 miles. For a quick estimate in your head, multiply kilometers by 0.6, or remember that 8 km is almost exactly 5 miles.",
+    },
+  },
+  {
+    category: "length",
+    slug: "meter-to-feet",
+    keywords: { primary: "meters to feet", secondary: ["m to ft","metres to feet"] },
+    unitCategory: "length",
+    from: "m",
+    to: "foot",
+    country: "global",
+    title: "Meters to Feet Converter â€“ 1 m = 3.2808 ft",
+    metaDescription: "1 meter = 3.2808 feet. Convert any length with this meters to feet converter, plus a conversion table from 1 to 100 meters and quick FAQs.",
+    h1: "Meters to Feet",
+    intro: "1 meter is about 3.2808 feet. To convert, divide meters by 0.3048.",
+    formula: "Feet = meters Ã· 0.3048",
+    faqs: [
+      { question: "How many feet in 1 meter?", answer: "1 meter is about 3.2808 feet." },
+      { question: "How many feet in 10 meters?", answer: "10 meters is about 32.8084 feet." },
+      { question: "How many feet in 100 meters?", answer: "100 meters is about 328.084 feet." },
+    ],
+    related: ["feet-to-meters", "feet-to-cm", "km-to-miles"],
+  },
+
+  // -------------------------------------------------------------------------
+  // WEIGHT
+  // -------------------------------------------------------------------------
+  {
+    category: "weight",
+    slug: "kg-to-lbs",
+    keywords: { primary: "kg to lbs", secondary: ["kilograms to pounds", "convert kg to pounds", "how many pounds in 1 kg", "kg to lbs and oz"] },
+    unitCategory: "weight",
+    from: "kg",
+    to: "pound",
+    country: "global",
+    title: `KG to LBS Converter â€“ 1 kg = ${kgLb(1)} lb`,
+    metaDescription: `Convert kg to lbs: 1 kg = ${kgLb(1)} lb. Kilograms to pounds with pounds and ounces, worked examples, a 1 to 100 kg table and a baby weight chart.`,
+    h1: "KG to LBS Converter",
+    quickAnswer: `1 kg = ${kgLb(1)} lb`,
+    intro:
+      "A pound is exactly 0.45359237 kg, so divide kilograms by 0.45359237 (or multiply by about 2.2046). For body and baby weights the converter also gives kg to lbs and oz: the whole pounds, then the ounces left over.",
+    formula: "Pounds = kg Ã· 0.45359237",
+    examples: [
+      `1 kilo to pounds: 1 Ã· 0.45359237 = ${kgLb(1)} lb`,
+      `3 kg in pounds: 3 Ã· 0.45359237 = ${kgLb(3)} lb, or ${lbOz(3)}`,
+      `3.5 kg to pounds: 3.5 Ã· 0.45359237 = ${kgLb(3.5)} lb, or ${lbOz(3.5)}`,
+    ],
+    compound: "pounds-ounces",
+    tableRowSet: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100],
+    extraTables: [{ title: "Baby weight: kg to pounds and ounces", rows: BABY_ROWS, compound: "pounds-ounces" }],
+    faqs: [
+      { question: "How many pounds in 1 kg?", answer: `1 kg in pounds is ${kgLb(1)} lb, or ${lbOz(1)}.` },
+      { question: "How do you convert kg to pounds?", answer: `Divide by 0.45359237. For example, 50 kg Ã· 0.45359237 = ${kgLb(50)} lb.` },
+      { question: "How many pounds is 70 kg?", answer: `70 kg is ${kgLb(70)} lb, which is ${lbOz(70)}.` },
+      { question: "What is 3.2 kg in pounds and ounces?", answer: `3.2 kg is ${kgLb(3.2)} lb, which is ${lbOz(3.2)}.` },
+    ],
+    related: ["lbs-to-kg", "grams-to-kg", "maund-to-kg"],
+    updated: "2026-11-16",
+    extra: {
+      heading: "Common mistake: just doubling",
+      text: "Doubling kilograms is a fast guess, but it comes out about 10% too low: 70 kg doubled is 140, while the real answer is 154.32 lb. For a better estimate in your head, double the kilograms and add 10% of that: 140 + 14 = 154 lb.",
+    },
+  },
+  {
+    category: "weight",
+    slug: "lbs-to-kg",
+    keywords: { primary: "lbs to kg", secondary: ["pounds to kg", "lb to kg", "3 pounds to kg"] },
+    unitCategory: "weight",
+    from: "pound",
+    to: "kg",
+    country: "global",
+    title: `LBS to KG Converter â€“ 1 lb = ${lbKg(1)} kg`,
+    metaDescription: `1 lb = ${lbKg(1)} kg. Convert any weight with this lbs to kg converter, with a conversion table from 1 to 100 lb and answers to common questions.`,
+    h1: "LBS to KG Converter",
+    quickAnswer: `1 lb = ${lbKg(1)} kg`,
+    intro: `1 pound is exactly 0.45359237 kilograms, or about ${lbKg(1)} kg. To convert, multiply pounds by 0.45359237.`,
+    formula: "Kilograms = lb Ã— 0.45359237",
+    examples: [
+      `3 pounds to kg: 3 Ã— 0.45359237 = ${lbKg(3)} kg`,
+      `10 lb Ã— 0.45359237 = ${lbKg(10)} kg`,
+      `150 lb Ã— 0.45359237 = ${lbKg(150)} kg`,
+    ],
+    faqs: [
+      { question: "How many kg in 1 lb?", answer: `1 lb is ${lbKg(1)} kg.` },
+      { question: "How many kg is 100 lbs?", answer: `100 lb is ${lbKg(100)} kg.` },
+      { question: "How many kg is 200 lbs?", answer: `200 lb is ${lbKg(200)} kg.` },
+      { question: "Is 1 lb exactly 0.45359237 kg?", answer: "Yes. Since 1959 the international pound has been defined as exactly 0.45359237 kg." },
+    ],
+    related: ["kg-to-lbs", "grams-to-kg", "maund-to-kg"],
+    updated: "2026-11-16",
+  },
+  {
+    category: "weight",
+    slug: "grams-to-kg",
+    keywords: { primary: "grams to kg", secondary: ["g to kg","grams to kilograms"] },
+    unitCategory: "weight",
+    from: "g",
+    to: "kg",
+    country: "global",
+    title: "Grams to KG Converter â€“ 1,000 g = 1 kg",
+    metaDescription: "1,000 g = 1 kg. Convert recipe or package weights with this grams to kg converter, plus a conversion table and answers to common questions.",
+    h1: "Grams to Kilograms",
+    intro: "1,000 grams is 1 kilogram. To convert, divide grams by 1,000.",
+    formula: "Kilograms = grams Ã· 1,000",
+    faqs: [
+      { question: "How many kg is 250 grams?", answer: "250 grams is 0.25 kg." },
+      { question: "How many kg is 500 grams?", answer: "500 grams is 0.5 kg." },
+      { question: "How many grams in 1 kg?", answer: "1 kg is 1,000 grams." },
+    ],
+    related: ["kg-to-lbs", "gram-to-tola", "lbs-to-kg"],
+    updated: "2026-11-11",
+    extra: {
+      heading: "Common mistake: the decimal point",
+      text: "Dividing by 1,000 moves the decimal point three places to the left. 50 g is 0.05 kg, not 0.5 kg, and 5 g is 0.005 kg. A real example: a recipe that uses 375 g of flour takes 0.375 kg, a quarter of a 1.5 kg bag.",
+    },
+  },
+  {
+    category: "weight",
+    slug: "tola-to-gram",
+    keywords: { primary: "tola to gram", secondary: ["1 tola gold in grams","tola weight in grams"] },
+    unitCategory: "weight",
+    from: "tola",
+    to: "g",
+    country: "pk",
+    title: "Tola to Gram Converter â€“ 1 tola = 11.6638 g",
+    metaDescription: "1 tola = 11.6638 grams. Convert gold and silver weights with this tola to gram converter, plus a table from 1 to 100 tola and quick FAQs.",
+    h1: "Tola to Grams",
+    intro:
+      "1 tola is about 11.6638 grams. Gold and silver prices in Pakistan are usually quoted per tola.",
+    formula: "Grams = tola Ã— 11.6638038",
+    faqs: [
+      { question: "How many grams in 1 tola?", answer: "1 tola is about 11.6638 grams." },
+      { question: "How many grams in 5 tola?", answer: "5 tola is about 58.319 grams." },
+      { question: "How many grams in 10 tola?", answer: "10 tola is about 116.638 grams." },
+    ],
+    related: ["gram-to-tola", "grams-to-kg", "maund-to-kg"],
+  },
+  {
+    category: "weight",
+    slug: "gram-to-tola",
+    keywords: { primary: "gram to tola", secondary: ["grams to tola","gold grams to tola"] },
+    unitCategory: "weight",
+    from: "g",
+    to: "tola",
+    country: "pk",
+    title: "Gram to Tola (1 tola = 11.6638 g) â€“ Gold Converter",
+    updated: "2026-11-09",
+    metaDescription: "10 grams = 0.8574 tola. Convert gold and silver weights with this gram to tola converter, plus a conversion table and answers to common questions.",
+    h1: "Grams to Tola",
+    intro:
+      "1 gram is about 0.0857 tola, because 1 tola is 11.6638 grams. Gold and silver prices in Pakistan are usually quoted per tola.",
+    formula: "Tola = grams Ã· 11.6638038",
+    faqs: [
+      { question: "How many tola is 1 gram?", answer: "1 gram is about 0.0857 tola." },
+      { question: "How many tola is 10 grams?", answer: "10 grams is about 0.8574 tola." },
+      { question: "How many tola is 100 grams?", answer: "100 grams is about 8.5735 tola." },
+    ],
+    related: ["tola-to-gram", "grams-to-kg", "kg-to-lbs"],
+  },
+  {
+    category: "weight",
+    slug: "maund-to-kg",
+    keywords: { primary: "maund to kg", secondary: ["1 maund in kg","mann to kg"] },
+    unitCategory: "weight",
+    from: "maund",
+    to: "kg",
+    country: "pk",
+    title: "Maund to KG Converter â€“ 1 maund = 40 kg",
+    metaDescription: "1 maund = 40 kg in Pakistan. Convert crop and bulk weights with this maund to kg converter, plus a table from 1 to 100 maund and quick FAQs.",
+    h1: "Maund to Kilograms",
+    intro:
+      "1 maund is 40 kilograms. In Pakistan the maund is taken as 40 kg, and it is still common for crops such as wheat.",
+    formula: "Kilograms = maund Ã— 40",
+    faqs: [
+      { question: "How many kg in 1 maund?", answer: "1 maund is 40 kg." },
+      { question: "How many kg in 5 maund?", answer: "5 maund is 200 kg." },
+      { question: "How many maund in 1,000 kg?", answer: "1,000 kg is 25 maund." },
+    ],
+    related: ["kg-to-lbs", "tola-to-gram", "grams-to-kg"],
+  },
+
+  // -------------------------------------------------------------------------
+  // TEMPERATURE
+  // -------------------------------------------------------------------------
+  {
+    category: "temperature",
+    slug: "celsius-to-fahrenheit",
+    keywords: { primary: "celsius to fahrenheit", secondary: ["c to f","Â°c to Â°f"] },
+    unitCategory: "temperature",
+    from: "celsius",
+    to: "fahrenheit",
+    country: "global",
+    title: "Celsius to Fahrenheit (0 Â°C = 32 Â°F) â€“ Converter & Chart",
+    updated: "2026-11-09",
+    metaDescription: "0 Â°C = 32 Â°F and 100 Â°C = 212 Â°F. Convert any temperature with this Celsius to Fahrenheit converter, plus a conversion table and FAQs.",
+    h1: "Celsius to Fahrenheit",
+    intro: "To convert Celsius to Fahrenheit, multiply by 1.8 and add 32. So 0 Â°C is 32 Â°F and 100 Â°C is 212 Â°F.",
+    formula: "Â°F = Â°C Ã— 1.8 + 32",
+    faqs: [
+      { question: "What is 0 Â°C in Fahrenheit?", answer: "0 Â°C is 32 Â°F." },
+      { question: "What is 37 Â°C in Fahrenheit?", answer: "37 Â°C is 98.6 Â°F." },
+      { question: "What is 100 Â°C in Fahrenheit?", answer: "100 Â°C is 212 Â°F." },
+    ],
+    related: ["fahrenheit-to-celsius", "celsius-to-kelvin", "fahrenheit-to-kelvin"],
+  },
+  {
+    category: "temperature",
+    slug: "fahrenheit-to-celsius",
+    keywords: { primary: "fahrenheit to celsius", secondary: ["f to c","Â°f to Â°c"] },
+    unitCategory: "temperature",
+    from: "fahrenheit",
+    to: "celsius",
+    country: "global",
+    title: "Fahrenheit to Celsius (98.6 Â°F = 37 Â°C) â€“ Converter & Chart",
+    updated: "2026-11-09",
+    metaDescription: "98.6 Â°F = 37 Â°C and 32 Â°F = 0 Â°C. Convert any temperature with this Fahrenheit to Celsius converter, plus a conversion table and FAQs.",
+    h1: "Fahrenheit to Celsius",
+    intro: "To convert Fahrenheit to Celsius, subtract 32 and divide by 1.8. So 32 Â°F is 0 Â°C and 212 Â°F is 100 Â°C.",
+    formula: "Â°C = (Â°F âˆ’ 32) Ã· 1.8",
+    faqs: [
+      { question: "What is 98.6 Â°F in Celsius?", answer: "98.6 Â°F is 37 Â°C." },
+      { question: "What is 100 Â°F in Celsius?", answer: "100 Â°F is about 37.7778 Â°C." },
+      { question: "What is 0 Â°F in Celsius?", answer: "0 Â°F is about âˆ’17.7778 Â°C." },
+    ],
+    related: ["celsius-to-fahrenheit", "fahrenheit-to-kelvin", "celsius-to-kelvin"],
+  },
+
+  // -------------------------------------------------------------------------
+  // AREA (common)
+  // -------------------------------------------------------------------------
+  {
+    category: "area",
+    slug: "sq-ft-to-sq-meter",
+    keywords: { primary: "square feet to square meters", secondary: ["sq ft to sq m","sq ft to m2"] },
+    unitCategory: "area",
+    from: "sq-ft",
+    to: "sq-m",
+    country: "global",
+    title: "Sq Ft to Sq Meter Converter â€“ 1 sq ft = 0.0929 mÂ²",
+    metaDescription: "1 sq ft = 0.0929 mÂ² and 1 mÂ² = 10.7639 sq ft. Use this square feet to square meters converter, with a conversion table and answers to common questions.",
+    h1: "Square Feet to Square Meters",
+    intro: "1 square foot is about 0.0929 square meters, and 1 square meter is about 10.7639 sq ft. To convert, divide square feet by 10.7639.",
+    formula: "Square meters = sq ft Ã· 10.7639",
+    faqs: [
+      { question: "How many square meters in 1 sq ft?", answer: "1 sq ft is about 0.0929 mÂ²." },
+      { question: "How many square meters is 1,000 sq ft?", answer: "1,000 sq ft is about 92.903 mÂ²." },
+      { question: "How many sq ft in 1 square meter?", answer: "1 mÂ² is about 10.7639 sq ft." },
+    ],
+    related: ["gaz-to-feet", "square-feet-to-acres", "acres-to-square-feet"],
+  },
+  {
+    category: "area",
+    slug: "gaz-to-feet",
+    keywords: { primary: "gaz to feet", secondary: ["gaz to sq ft","square yards to square feet"] },
+    unitCategory: "area",
+    from: "sq-yd",
+    to: "sq-ft",
+    country: "global",
+    title: "Gaz to Feet Converter â€“ 1 Gaz = 9 Sq Ft",
+    metaDescription: "1 gaz (square yard) = 9 sq ft, so a 120 gaz plot is 1,080 sq ft. Use this gaz to feet converter, with a full conversion table and quick FAQs.",
+    h1: "Gaz (Square Yards) to Square Feet",
+    intro:
+      "For plot area, 1 gaz means 1 square yard, which is 9 square feet. So a 120 gaz plot is 1,080 sq ft and a 240 gaz plot is 2,160 sq ft.",
+    formula: "Square feet = gaz Ã— 9",
+    faqs: [
+      { question: "How many square feet in 1 gaz?", answer: "1 gaz (square yard) is 9 sq ft." },
+      { question: "How many square feet is 120 gaz?", answer: "120 gaz is 1,080 sq ft." },
+      { question: "How many square feet is 240 gaz?", answer: "240 gaz is 2,160 sq ft." },
+    ],
+    related: ["sq-ft-to-sq-meter", "square-feet-to-acres", "acres-to-square-feet"],
+  },
+
+  // -------------------------------------------------------------------------
+  // VOLUME
+  // -------------------------------------------------------------------------
+  {
+    category: "volume",
+    slug: "litre-to-gallon",
+    keywords: { primary: "liter to gallon", secondary: ["liters to gallons", "litre to gallon", "litres to us gallons"] },
+    unitCategory: "volume",
+    from: "litre",
+    to: "us-gallon",
+    alsoShow: ["uk-gallon"],
+    country: "global",
+    title: "Liter to Gallon (1 L = 0.2642 US gal) â€“ US & UK Converter",
+    updated: "2026-11-09",
+    metaDescription: "1 liter = 0.2642 US gallons or 0.22 UK gallons. This liter to gallon converter shows both, with a conversion table and answers to common questions.",
+    h1: "Liters to Gallons",
+    intro:
+      "This converter uses the US gallon: 1 liter is about 0.2642 US gallons. The UK (imperial) gallon is bigger, so 1 liter is about 0.22 UK gallons; it is shown under the result too.",
+    formula: "US gallons = liters Ã· 3.785411784 (UK gallons = liters Ã· 4.54609)",
+    faqs: [
+      { question: "How many US gallons in 1 liter?", answer: "1 liter is about 0.2642 US gallons." },
+      { question: "How many UK gallons in 1 liter?", answer: "1 liter is about 0.22 UK gallons." },
+      { question: "How many liters in 1 US gallon?", answer: "1 US gallon is about 3.7854 liters." },
+    ],
+    related: ["gallons-to-liters", "ml-to-cup", "cups-to-ml"],
+  },
+  {
+    category: "volume",
+    slug: "ml-to-cup",
+    keywords: { primary: "ml to cup", secondary: ["ml to cups","millilitres to cups"] },
+    unitCategory: "volume",
+    from: "ml",
+    to: "us-cup",
+    country: "global",
+    title: "ML to Cup (1 US cup = 236.5882 ml) â€“ Converter & Chart",
+    updated: "2026-11-09",
+    metaDescription: "250 ml = 1.0567 US cups and 1 cup = 236.5882 ml. Use this ml to cup converter for recipes, with a conversion table and quick FAQs.",
+    h1: "Milliliters to Cups",
+    intro: "1 US cup is about 236.5882 milliliters, so 250 ml is about 1.0567 cups. This page uses the US cup.",
+    formula: "Cups = ml Ã· 236.5882365",
+    faqs: [
+      { question: "How many cups is 250 ml?", answer: "250 ml is about 1.0567 US cups." },
+      { question: "How many cups is 500 ml?", answer: "500 ml is about 2.1134 US cups." },
+      { question: "How many ml in 1 cup?", answer: "1 US cup is about 236.5882 ml." },
+    ],
+    related: ["cups-to-ml", "litre-to-gallon", "gallons-to-liters"],
+  },
+];
+
+// All pair pages: the land and first common pages above, plus the common
+// conversion pages in lib/pages-common.js.
+// "added": the day a page went live (used for the sitemap date unless the
+// page has its own "updated" date). Launch pages first, then later batches.
+// (Set on the page objects themselves, so other modules see the same objects.)
+const LATER_PAGES = [...COMMON_PAGES, ...TECHNICAL_PAGES, ...KELVIN_PAGES, ...ELECTRIC_PAGES, ...SCIENCE_PAGES];
+for (const p of BASE_PAGES) p.added ??= "2026-11-08";
+for (const p of LATER_PAGES) p.added ??= "2026-11-09";
+export const PAGES = [...BASE_PAGES, ...LATER_PAGES];
+// Extra content for pages that were thin (lib/page-depth.js).
+for (const p of PAGES) addPairDepth(p, pageUrl(p));
+
+// Pages listed in the "Popular plot sizes" cards.
+export const POPULAR_SIZE_PAGES = PAGES.filter((p) => p.tool === "plot-size");
+
+export function getPage(category, slug) {
+  return PAGES.find((p) => p.category === category && p.slug === slug) ?? null;
+}
+
+// Slugs are unique across the whole site, so related links can use them.
+export function getPageBySlug(slug) {
+  return PAGES.find((p) => p.slug === slug) ?? null;
+}
+
+// Related pair pages for a page: its own `related` list first, then other
+// pages of the same category, then of the same group, up to `count` pairs.
+// "/<category>" entries in `related` are kept (they link to a category page).
+export function relatedSlugsFor(page, count = 5) {
+  const own = page.related ?? [];
+  const slugs = own.filter((r) => !r.startsWith("/"));
+  const groupOf = (p) => getUnitCategory(p.unitCategory)?.group;
+  const candidates = [
+    ...PAGES.filter((p) => p.category === page.category),
+    ...PAGES.filter((p) => p.category !== page.category && groupOf(p) && groupOf(p) === groupOf(page)),
+  ];
+  for (const p of candidates) {
+    if (slugs.length >= count) break;
+    if (p === page || p.tool === "plot-size" || slugs.includes(p.slug)) continue;
+    slugs.push(p.slug);
+  }
+  return [...slugs, ...own.filter((r) => r.startsWith("/"))];
+}
+
+export function pageUrl(page) {
+  return `/${page.category}/${page.slug}`;
+}
+
+
+===== FILE: lib/tools.js =====
+// Tool pages: Case Converter, Number Converter, Currency Converter, plus
+// their pair pages (/number-converter/<slug>, /currency-converter/<slug>).
+// Same rules as converter pages: titles under 60 characters, descriptions
+// 110-155 characters, keywords, 3 FAQs, 3 related links in the same tool.
+
+import { convertBase } from "./number-base.js";
+import { addNumberDepth } from "./page-depth.js";
+import { toRoman, fromRoman } from "./roman.js";
+
+const base = (text, from, to) => convertBase(text, from, to).value;
+
+export const TOOLS = [
+  {
+    id: "case-converter",
+    name: "Case Converter",
+    h1: "Case Converter",
+    title: "Case Converter â€“ UPPER, lower, Title, camelCase",
+    metaDescription:
+      "Free case converter: change text to UPPERCASE, lowercase, Title Case, Sentence case, camelCase, snake_case and more, with live word and character counts.",
+    keywords: { primary: "case converter", secondary: ["uppercase to lowercase", "title case converter", "camelcase converter"] },
+    intro:
+      "Paste or type your text, then pick a case. The Case Converter is handy for headings, file names, code variables and fixing text typed with Caps Lock on.",
+    faqs: [
+      {
+        question: "Is my text sent to a server?",
+        answer: "No. Everything runs in your browser. Your text is never uploaded, stored or sent anywhere.",
+      },
+      {
+        question: "What is the difference between Title Case and Sentence case?",
+        answer: "Title Case capitalises the first letter of every word. Sentence case capitalises only the first letter of each sentence.",
+      },
+      {
+        question: "Which case should I use for code?",
+        answer:
+          "It depends on the language: JavaScript variables usually use camelCase, Python uses snake_case, class names use PascalCase and constants use CONSTANT_CASE.",
+      },
+    ],
+  },
+  {
+    id: "number-converter",
+    name: "Number Converter",
+    h1: "Number Converter",
+    title: "Number Converter â€“ Binary, Hex, Decimal, Roman",
+    metaDescription:
+      "Free number converter for binary, octal, decimal, hexadecimal and any base from 2 to 36, plus Roman numerals. Works with very large whole numbers.",
+    keywords: { primary: "number converter", secondary: ["base converter", "binary converter", "roman numeral converter"] },
+    intro:
+      "Convert whole numbers between binary, octal, decimal, hexadecimal and any base from 2 to 36, and between numbers and Roman numerals. Programmers, students and puzzle fans use it to check their working.",
+    faqs: [
+      {
+        question: "How large a number can I convert?",
+        answer: "There is no fixed limit for whole numbers: the converter uses BigInt, so even numbers with hundreds of digits stay exact.",
+      },
+      {
+        question: "Which digits are used above base 10?",
+        answer: "After 0â€“9 come the letters aâ€“z, so base 16 uses 0â€“9 and aâ€“f, and base 36 uses 0â€“9 and aâ€“z.",
+      },
+      {
+        question: "Why do Roman numerals stop at 3999?",
+        answer: "Standard Roman numerals have no symbol above M (1000), and M can repeat at most three times, so 3999 (MMMCMXCIX) is the largest.",
+      },
+    ],
+  },
+  {
+    id: "currency-converter",
+    name: "Currency Converter",
+    h1: "Currency Converter",
+    title: "Currency Converter â€“ Live Rates, Updated Daily",
+    metaDescription:
+      "Free currency converter with daily mid-market rates for 160+ currencies, including PKR, USD, GBP, EUR, AED and SAR. For information only, not bank rates.",
+    keywords: { primary: "currency converter", secondary: ["exchange rate", "currency exchange rates today", "money converter"] },
+    intro:
+      "Convert between more than 160 currencies using mid-market reference rates that refresh once a day. It is useful for remittances, travel budgets and online shopping.",
+    faqs: [
+      {
+        question: "Where do the exchange rates come from?",
+        answer: "From ExchangeRate-API. The site fetches them once a day and uses the same rates on every page.",
+      },
+      {
+        question: "Why is my bank's rate different?",
+        answer:
+          "These are mid-market reference rates. Banks, money changers and transfer services add their own margin and fees, so their rates are usually less favourable.",
+      },
+      {
+        question: "How is one currency converted into another?",
+        answer: "Through the US dollar: the amount is converted to USD and then to the target currency, using the same daily rates.",
+      },
+    ],
+  },
+];
+
+export function getTool(id) {
+  return TOOLS.find((t) => t.id === id) ?? null;
+}
+
+// ------------------------------------------------------------------ NUMBER
+
+export const NUMBER_PAGES = [
+  {
+    slug: "binary-to-decimal",
+    kind: "base",
+    fromBase: 2,
+    toBase: 10,
+    defaultValue: "101010",
+    title: "Binary to Decimal Converter â€“ Any Length",
+    h1: "Binary to Decimal",
+    quickAnswer: `101010 (binary) = ${base("101010", 2, 10)} (decimal)`,
+    metaDescription:
+      "Convert binary to decimal instantly, even for very long numbers. Shows how place values work, with a table of common values and quick FAQs.",
+    keywords: { primary: "binary to decimal", secondary: ["binary to number", "base 2 to base 10", "bin to dec"] },
+    intro: `101010 in binary is ${base("101010", 2, 10)} in decimal. Each binary digit is a power of 2, which is why computers, networking and digital electronics use it.`,
+    formula: "Decimal = sum of (digit Ã— 2^position), counting positions from 0 on the right",
+    examples: ["1", "10", "101", "1010", "1111", "10000", "11111111", "100000000"].map((b) => [b, base(b, 2, 10)]),
+    faqs: [
+      { question: "What is 1111 in decimal?", answer: `1111 in binary is ${base("1111", 2, 10)} (8 + 4 + 2 + 1).` },
+      { question: "How do I convert binary to decimal by hand?", answer: "Write the powers of 2 under the digits from the right (1, 2, 4, 8 â€¦) and add the powers where the digit is 1." },
+      { question: "What is 11111111 in decimal?", answer: `11111111 in binary is ${base("11111111", 2, 10)}, the largest value one byte can hold.` },
+    ],
+    related: ["decimal-to-binary", "hex-to-decimal", "decimal-to-hex"],
+  },
+  {
+    slug: "decimal-to-binary",
+    kind: "base",
+    fromBase: 10,
+    toBase: 2,
+    defaultValue: "42",
+    title: "Decimal to Binary Converter â€“ Any Length",
+    h1: "Decimal to Binary",
+    quickAnswer: `42 = ${base("42", 10, 2)} in binary`,
+    metaDescription:
+      "Convert decimal to binary instantly for homework, networking and programming, even for very large whole numbers. Includes a value table and FAQs.",
+    keywords: { primary: "decimal to binary", secondary: ["number to binary", "base 10 to base 2", "dec to bin"] },
+    intro: `42 in decimal is ${base("42", 10, 2)} in binary. Students use this conversion in computer science, and engineers use it for bit masks and network settings.`,
+    formula: "Divide by 2 repeatedly and read the remainders from bottom to top",
+    examples: ["1", "2", "5", "10", "16", "42", "100", "255"].map((d) => [d, base(d, 10, 2)]),
+    faqs: [
+      { question: "What is 10 in binary?", answer: `10 in decimal is ${base("10", 10, 2)} in binary.` },
+      { question: "What is 255 in binary?", answer: `255 is ${base("255", 10, 2)}, eight 1s in a row.` },
+      { question: "Can I convert negative numbers?", answer: "Yes. Add a minus sign: -5 becomes -101. The converter does not use two's complement." },
+    ],
+    related: ["binary-to-decimal", "decimal-to-hex", "hex-to-decimal"],
+  },
+  {
+    slug: "hex-to-decimal",
+    kind: "base",
+    fromBase: 16,
+    toBase: 10,
+    defaultValue: "ff",
+    title: "Hex to Decimal Converter â€“ Hexadecimal to Number",
+    h1: "Hexadecimal to Decimal",
+    quickAnswer: `FF (hex) = ${base("ff", 16, 10)} (decimal)`,
+    metaDescription:
+      "Convert hex to decimal for colour codes, memory addresses and programming. Accepts 0x prefixes and very long values, with a value table and FAQs.",
+    keywords: { primary: "hex to decimal", secondary: ["hexadecimal to decimal", "hex to number", "0x to decimal"] },
+    intro: `FF in hexadecimal is ${base("ff", 16, 10)} in decimal. Hex is used for colour codes, memory addresses and data, because each hex digit stands for 4 bits.`,
+    formula: "Decimal = sum of (digit Ã— 16^position), where aâ€“f are 10â€“15",
+    examples: ["a", "f", "10", "1f", "64", "ff", "100", "ffff"].map((h) => [h.toUpperCase(), base(h, 16, 10)]),
+    faqs: [
+      { question: "What is 0x1F in decimal?", answer: `0x1F is ${base("1f", 16, 10)} (1 Ã— 16 + 15).` },
+      { question: "What are the hex digits A to F?", answer: "A = 10, B = 11, C = 12, D = 13, E = 14 and F = 15." },
+      { question: "How do I read a colour code like #FF8000?", answer: `Split it into pairs: FF = ${base("ff", 16, 10)} red, 80 = ${base("80", 16, 10)} green, 00 = 0 blue.` },
+    ],
+    related: ["decimal-to-hex", "binary-to-decimal", "decimal-to-binary"],
+  },
+  {
+    slug: "decimal-to-hex",
+    kind: "base",
+    fromBase: 10,
+    toBase: 16,
+    defaultValue: "255",
+    title: "Decimal to Hex Converter â€“ Number to Hexadecimal",
+    h1: "Decimal to Hexadecimal",
+    quickAnswer: `255 = ${base("255", 10, 16).toUpperCase()} in hex`,
+    metaDescription:
+      "Convert decimal to hex for colour codes, programming and debugging, even for very large whole numbers. Includes a table of common values and FAQs.",
+    keywords: { primary: "decimal to hex", secondary: ["decimal to hexadecimal", "number to hex", "dec to hex"] },
+    intro: `255 in decimal is ${base("255", 10, 16).toUpperCase()} in hexadecimal. Developers use this to write colour codes, byte values and memory addresses.`,
+    formula: "Divide by 16 repeatedly and read the remainders (0â€“9, Aâ€“F) from bottom to top",
+    examples: ["10", "15", "16", "100", "255", "256", "1000", "65535"].map((d) => [d, base(d, 10, 16).toUpperCase()]),
+    faqs: [
+      { question: "What is 100 in hex?", answer: `100 in decimal is ${base("100", 10, 16).toUpperCase()} in hex.` },
+      { question: "What is 4096 in hex?", answer: `4096 is ${base("4096", 10, 16).toUpperCase()} in hex (16 Ã— 16 Ã— 16).` },
+      { question: "Should hex letters be upper or lower case?", answer: "Both mean the same value. This converter shows lower case, which is common in code; colour codes are often written in upper case." },
+    ],
+    related: ["hex-to-decimal", "decimal-to-binary", "binary-to-decimal"],
+  },
+  {
+    slug: "roman-numerals-to-numbers",
+    kind: "roman",
+    mode: "fromRoman",
+    defaultValue: "MMXXVI",
+    title: "Roman Numerals to Numbers Converter â€“ I to MMMCMXCIX",
+    h1: "Roman Numerals to Numbers",
+    quickAnswer: `MMXXVI = ${fromRoman("MMXXVI").value}`,
+    metaDescription:
+      "Convert roman numerals to numbers for dates, clocks, book chapters and film credits. Checks the numeral is written correctly, with a table and FAQs.",
+    keywords: { primary: "roman numerals to numbers", secondary: ["roman numeral converter", "roman to number", "read roman numerals"] },
+    intro: `MMXXVI is ${fromRoman("MMXXVI").value}. Roman numerals still appear in dates, clock faces, book chapters, film credits and the names of kings and events.`,
+    formula: "Add the values; when a smaller symbol comes before a larger one (IV, IX, XLâ€¦), subtract it",
+    examples: ["IV", "IX", "XL", "XC", "CD", "CM", "MCMXCIX", "MMXXVI"].map((r) => [r, String(fromRoman(r).value)]),
+    faqs: [
+      { question: "What number is MCMXCIV?", answer: `MCMXCIV is ${fromRoman("MCMXCIV").value}: M (1000) + CM (900) + XC (90) + IV (4).` },
+      { question: "Is IIII a valid Roman numeral?", answer: "Not in standard form; 4 is written IV. You may still see IIII on some clock faces." },
+      { question: "What does an X with V before it mean?", answer: "VX is not valid. Only I, X and C can be placed before a larger symbol to subtract." },
+    ],
+    related: ["numbers-to-roman-numerals", "binary-to-decimal", "decimal-to-binary"],
+  },
+  {
+    slug: "numbers-to-roman-numerals",
+    kind: "roman",
+    mode: "toRoman",
+    defaultValue: "2026",
+    title: "Numbers to Roman Numerals Converter â€“ 1 to 3999",
+    h1: "Numbers to Roman Numerals",
+    quickAnswer: `2026 = ${toRoman(2026).value}`,
+    metaDescription:
+      "Convert numbers to roman numerals from 1 to 3999 for dates, tattoos, invitations and outlines. Instant results in standard form, with a table and FAQs.",
+    keywords: { primary: "numbers to roman numerals", secondary: ["number to roman numeral", "year in roman numerals", "roman numeral generator"] },
+    intro: `2026 in Roman numerals is ${toRoman(2026).value}. People use them for years on buildings and films, tattoos, wedding invitations and numbered outlines.`,
+    formula: "Write the largest symbol that fits (M, CM, D, CD, C, XC, L, XL, X, IX, V, IV, I), subtract, repeat",
+    examples: [1, 4, 9, 14, 40, 90, 400, 1999, 2000, 3999].map((n) => [String(n), toRoman(n).value]),
+    faqs: [
+      { question: "How do I write 1994 in Roman numerals?", answer: `1994 is ${toRoman(1994).value}.` },
+      { question: "How is 0 written in Roman numerals?", answer: "It isn't. The Roman system has no symbol for zero, so this converter starts at 1." },
+      { question: "What is the largest number I can convert?", answer: `3999, written ${toRoman(3999).value}.` },
+    ],
+    related: ["roman-numerals-to-numbers", "decimal-to-binary", "decimal-to-hex"],
+  },
+];
+// Extra content for pages that were thin (lib/page-depth.js).
+for (const p of NUMBER_PAGES) addNumberDepth(p, `/number-converter/${p.slug}`);
+
+// ---------------------------------------------------------------- CURRENCY
+// No rates in this file: every number on currency pages comes from the
+// cached rates when the page is built.
+
+const cur = (slug, from, to, fromName, toName, extra) => ({
+  slug,
+  from,
+  to,
+  title: `${from} to ${to} Converter â€“ ${fromName} to ${toName}`,
+  h1: `${fromName} to ${toName}`,
+  ...extra,
+});
+
+export const CURRENCY_PAGES = [
+  cur("usd-to-pkr", "USD", "PKR", "US Dollar", "Pakistani Rupee", {
+    metaDescription: "USD to PKR converter with today's mid-market rate, updated daily. See US dollars in Pakistani rupees from 1 to 1,000 USD, plus quick FAQs.",
+    keywords: { primary: "usd to pkr", secondary: ["dollar to rupee", "dollar rate in pakistan", "us dollar to pakistani rupee"] },
+    intro: "Convert US dollars to Pakistani rupees with a daily mid-market reference rate. It helps with remittances, freelance payments and online shopping in dollars.",
+    amounts: [100, 10000],
+    extraFaq: {
+      question: "Is this the open market or the interbank rate?",
+      answer: "Neither exactly. It is a mid-market reference rate from ExchangeRate-API. Banks, open market dealers and money transfer services set their own rates.",
+    },
+    related: ["gbp-to-pkr", "eur-to-pkr", "aed-to-pkr"],
+  }),
+  cur("gbp-to-pkr", "GBP", "PKR", "British Pound", "Pakistani Rupee", {
+    metaDescription: "GBP to PKR converter with today's mid-market rate, updated daily. See British pounds in Pakistani rupees from 1 to 1,000 GBP, plus quick FAQs.",
+    keywords: { primary: "gbp to pkr", secondary: ["pound to rupee", "pound rate in pakistan", "british pound to pakistani rupee"] },
+    intro: "Convert British pounds to Pakistani rupees with a daily mid-market reference rate. It is useful for money sent from the UK and for UK purchases.",
+    amounts: [100, 50000],
+    extraFaq: {
+      question: "Why do money changers give fewer rupees per pound?",
+      answer: "They buy pounds below the mid-market rate to cover costs and profit, so you usually receive fewer rupees than shown here.",
+    },
+    related: ["usd-to-pkr", "eur-to-pkr", "gbp-to-inr"],
+  }),
+  cur("eur-to-pkr", "EUR", "PKR", "Euro", "Pakistani Rupee", {
+    metaDescription: "EUR to PKR converter with today's mid-market rate, updated daily. See euros in Pakistani rupees from 1 to 1,000 EUR, plus quick answers and FAQs.",
+    keywords: { primary: "eur to pkr", secondary: ["euro to rupee", "euro rate in pakistan", "euro to pakistani rupee"] },
+    intro: "Convert euros to Pakistani rupees with a daily mid-market reference rate. It helps with payments from Europe, study fees and travel budgets.",
+    amounts: [50, 20000],
+    extraFaq: {
+      question: "How often does the euro to rupee rate change?",
+      answer: "Currency rates move all the time while markets are open. This page refreshes its reference rate once a day.",
+    },
+    related: ["usd-to-pkr", "gbp-to-pkr", "eur-to-usd"],
+  }),
+  cur("aed-to-pkr", "AED", "PKR", "UAE Dirham", "Pakistani Rupee", {
+    metaDescription: "AED to PKR converter with today's mid-market rate, updated daily. See UAE dirhams in Pakistani rupees from 1 to 1,000 AED, plus quick FAQs.",
+    keywords: { primary: "aed to pkr", secondary: ["dirham to rupee", "dirham rate in pakistan", "uae dirham to pakistani rupee"] },
+    intro: "Convert UAE dirhams to Pakistani rupees with a daily mid-market reference rate. It is useful for salaries and money sent home from the UAE.",
+    amounts: [1000, 10000],
+    extraFaq: { question: "Is AED the same as the dirham?", answer: "Yes. AED is the currency code for the UAE dirham." },
+    related: ["sar-to-pkr", "usd-to-pkr", "gbp-to-pkr"],
+  }),
+  cur("sar-to-pkr", "SAR", "PKR", "Saudi Riyal", "Pakistani Rupee", {
+    metaDescription: "SAR to PKR converter with today's mid-market rate, updated daily. See Saudi riyals in Pakistani rupees from 1 to 1,000 SAR, plus quick FAQs.",
+    keywords: { primary: "sar to pkr", secondary: ["riyal to rupee", "riyal rate in pakistan", "saudi riyal to pakistani rupee"] },
+    intro: "Convert Saudi riyals to Pakistani rupees with a daily mid-market reference rate. It helps with salaries, Umrah budgets and money sent from Saudi Arabia.",
+    amounts: [500, 10000],
+    extraFaq: { question: "What does SAR stand for?", answer: "SAR is the currency code for the Saudi riyal." },
+    related: ["aed-to-pkr", "usd-to-pkr", "eur-to-pkr"],
+  }),
+  cur("usd-to-inr", "USD", "INR", "US Dollar", "Indian Rupee", {
+    metaDescription: "USD to INR converter with today's mid-market rate, updated daily. See US dollars in Indian rupees from 1 to 1,000 USD, plus quick answers and FAQs.",
+    keywords: { primary: "usd to inr", secondary: ["dollar to indian rupee", "dollar rate in india", "us dollar to inr"] },
+    intro: "Convert US dollars to Indian rupees with a daily mid-market reference rate. It is useful for remittances, freelance income and shopping in dollars.",
+    amounts: [100, 10000],
+    extraFaq: {
+      question: "Is this the same as an official reference rate?",
+      answer: "Not necessarily. This page uses a mid-market rate from ExchangeRate-API, which can differ slightly from official or bank reference rates.",
+    },
+    related: ["gbp-to-inr", "usd-to-pkr", "usd-to-eur"],
+  }),
+  cur("gbp-to-inr", "GBP", "INR", "British Pound", "Indian Rupee", {
+    metaDescription: "GBP to INR converter with today's mid-market rate, updated daily. See British pounds in Indian rupees from 1 to 1,000 GBP, plus quick answers and FAQs.",
+    keywords: { primary: "gbp to inr", secondary: ["pound to indian rupee", "pound rate in india", "british pound to inr"] },
+    intro: "Convert British pounds to Indian rupees with a daily mid-market reference rate. It helps when sending money from the UK to India or planning travel.",
+    amounts: [100, 50000],
+    extraFaq: {
+      question: "Which rate should I use for a money transfer?",
+      answer: "Use the rate your transfer service quotes when you pay. This page is a reference for comparing those quotes.",
+    },
+    related: ["usd-to-inr", "gbp-to-pkr", "gbp-to-usd"],
+  }),
+  cur("usd-to-eur", "USD", "EUR", "US Dollar", "Euro", {
+    metaDescription: "USD to EUR converter with today's mid-market rate, updated daily. See US dollars in euros from 1 to 1,000 USD for travel and shopping, plus FAQs.",
+    keywords: { primary: "usd to eur", secondary: ["dollar to euro", "us dollar to euro", "usd in eur"] },
+    intro: "Convert US dollars to euros with a daily mid-market reference rate. It is useful for travel in Europe, online purchases and invoices.",
+    amounts: [100, 1000],
+    extraFaq: {
+      question: "Why does my card statement show a different rate?",
+      answer: "Card networks and banks use their own exchange rates and may add a foreign transaction fee.",
+    },
+    related: ["eur-to-usd", "usd-to-gbp", "usd-to-inr"],
+  }),
+  cur("eur-to-usd", "EUR", "USD", "Euro", "US Dollar", {
+    metaDescription: "EUR to USD converter with today's mid-market rate, updated daily. See euros in US dollars from 1 to 1,000 EUR, plus quick answers and FAQs.",
+    keywords: { primary: "eur to usd", secondary: ["euro to dollar", "euro to us dollar", "eur/usd rate"] },
+    intro: "Convert euros to US dollars with a daily mid-market reference rate. It helps with prices, salaries and invoices quoted in euros.",
+    amounts: [100, 1000],
+    extraFaq: {
+      question: "Is EUR/USD the same as this rate?",
+      answer: "Yes. EUR/USD shows how many US dollars one euro buys, which is what this page converts.",
+    },
+    related: ["usd-to-eur", "eur-to-gbp", "gbp-to-usd"],
+  }),
+  cur("gbp-to-usd", "GBP", "USD", "British Pound", "US Dollar", {
+    metaDescription: "GBP to USD converter with today's mid-market rate, updated daily. See British pounds in US dollars from 1 to 1,000 GBP, plus quick answers and FAQs.",
+    keywords: { primary: "gbp to usd", secondary: ["pound to dollar", "british pound to us dollar", "gbp/usd rate"] },
+    intro: "Convert British pounds to US dollars with a daily mid-market reference rate. It is useful for travel, US purchases and comparing salaries.",
+    amounts: [100, 1000],
+    extraFaq: {
+      question: "Why is GBP/USD called cable?",
+      answer: "Traders call the poundâ€“dollar rate cable, a name from the telegraph cable that once carried the rate across the Atlantic.",
+    },
+    related: ["usd-to-gbp", "eur-to-usd", "gbp-to-pkr"],
+  }),
+  cur("usd-to-gbp", "USD", "GBP", "US Dollar", "British Pound", {
+    metaDescription: "USD to GBP converter with today's mid-market rate, updated daily. See US dollars in British pounds from 1 to 1,000 USD, plus quick answers and FAQs.",
+    keywords: { primary: "usd to gbp", secondary: ["dollar to pound", "us dollar to british pound", "usd in gbp"] },
+    intro: "Convert US dollars to British pounds with a daily mid-market reference rate. It helps with UK travel, tuition fees and online orders.",
+    amounts: [100, 1000],
+    extraFaq: {
+      question: "How do I convert dollars to pounds by hand?",
+      answer: "Multiply the dollar amount by the USD to GBP rate shown at the top of this page.",
+    },
+    related: ["gbp-to-usd", "usd-to-eur", "eur-to-gbp"],
+  }),
+  cur("eur-to-gbp", "EUR", "GBP", "Euro", "British Pound", {
+    metaDescription: "EUR to GBP converter with today's mid-market rate, updated daily. See euros in British pounds from 1 to 1,000 EUR, plus quick answers and FAQs.",
+    keywords: { primary: "eur to gbp", secondary: ["euro to pound", "euro to british pound", "eur in gbp"] },
+    intro: "Convert euros to British pounds with a daily mid-market reference rate. It is useful for trips between the UK and Europe and for cross-border shopping.",
+    amounts: [100, 1000],
+    extraFaq: { question: "Does the UK use the euro?", answer: "No. The UK uses the pound sterling (GBP)." },
+    related: ["usd-to-gbp", "eur-to-usd", "gbp-to-usd"],
+  }),
+];
+
+// All tool pair pages with their tool id, for search, sitemap and tests.
+export const TOOL_PAGES = [
+  ...NUMBER_PAGES.map((p) => ({ ...p, tool: "number-converter" })),
+  ...CURRENCY_PAGES.map((p) => ({ ...p, tool: "currency-converter" })),
+];
+
+// A tool page's own related slugs, topped up to `count` with the tool's other pages.
+export function relatedToolSlugs(p, pages, count = 5) {
+  const slugs = [...p.related];
+  for (const q of pages) {
+    if (slugs.length >= count) break;
+    if (q.slug !== p.slug && !slugs.includes(q.slug)) slugs.push(q.slug);
+  }
+  return slugs;
+}
+
+export function toolPageUrl(p) {
+  return `/${p.tool}/${p.slug}`;
+}
+
+
+===== FILE: lib/groups.js =====
+// Groups of converters (Engineering, Light, ...): names, page text, and
+// which categories and tools belong to each. Used by the group pages
+// (/converters/<group>), the /converters list, the header menu, the
+// homepage, breadcrumbs and the footer. Server only.
+
+import { GROUPS } from "./categories/index.js";
+import { CATEGORIES, getCategory } from "./categories.js";
+import { PAGES, pageUrl, getPageBySlug } from "./pages.js";
+import { TOOLS, TOOL_PAGES, toolPageUrl } from "./tools.js";
+
+// Tools are not unit categories, so they are placed in a group here.
+const TOOL_GROUP = {
+  "currency-converter": "common",
+  "case-converter": "other",
+  "number-converter": "other",
+};
+
+// Hand-picked popular pages where the first pages of a category are not the best ones.
+const POPULAR_OVERRIDE = {
+  zameen: ["marla-to-sq-ft", "kanal-to-marla", "plot-size-calculator"],
+};
+
+const GROUP_TEXT = {
+  common: {
+    name: "Everyday units",
+    keywords: { primary: "everyday unit converter", secondary: ["everyday units","common unit conversions"] },
+    h1: "Everyday Unit Converters",
+    title: "Everyday Unit Converters â€“ Length, Weight, Currency",
+    description:
+      "Everyday unit converter pages for length, weight, temperature, area, volume, speed, time, data storage and currency, each with tables and quick answers.",
+    intro: "The everyday units most people need, with common unit conversions for length, weight, temperature, area, volume, speed, time, data storage and live currency rates.",
+  },
+  land: {
+    name: "Pakistani land",
+    keywords: { primary: "land measurement converter", secondary: ["pakistani land units","marla size"] },
+    h1: "Pakistani Land Measurement Converters",
+    title: "Land Measurement Converters â€“ Marla, Kanal, Acre",
+    description:
+      "Land measurement converter pages for Pakistan: marla, kanal, acre and murabba with all three marla standards, a plot size calculator and plot sizes.",
+    intro: "Marla, kanal, acre and murabba converters for Pakistan. Every land converter lets you pick the 272.25, 250 or 225 sq ft marla, and the plot size calculator turns length Ã— width in feet into marla and kanal.",
+    // Longer text shown under the cards. Each paragraph is a list of
+    // strings and links ({ href, text }).
+    about: [
+      [
+        "Marla and kanal are used in Pakistan's Punjab and, in India, in Punjab, Haryana, Himachal Pradesh and Jammu & Kashmir. ",
+        "A kanal is always 20 marla (",
+        { href: "/zameen/kanal-to-marla", text: "kanal to marla" },
+        "), and plot sizes such as 5 marla, 10 marla or 1 kanal are how houses and plots are usually advertised. To check a size in square feet, use ",
+        { href: "/zameen/marla-to-sq-ft", text: "marla to sq ft" },
+        " or the ",
+        { href: "/zameen/plot-size-calculator", text: "plot size calculator" },
+        ".",
+      ],
+      [
+        "The marla itself is not one fixed size. Revenue records use 272.25 sq ft, which is a square 16.5 feet on each side. Many urban housing societies and development authorities use 225 or 250 sq ft, and the size can differ from one society to another, so buyers should check the size stated in their allotment or sale documents. ",
+        "Because a kanal is 20 marla, the same \"1 kanal\" can be 5,445, 5,000 or 4,500 sq ft, so always check which marla size a document or listing uses.",
+      ],
+      [
+        "Larger farm land is measured in acres and murabbas. With the 272.25 sq ft marla, 1 acre (43,560 sq ft) is exactly 8 kanal (",
+        { href: "/zameen/acre-to-kanal", text: "acre to kanal" },
+        "). A murabba is 25 acres (",
+        { href: "/zameen/murabba-to-acre", text: "murabba to acre" },
+        "). The word murabba means \"square\". It comes from the canal colonies of British-era Punjab (created between 1885 and 1940), where farmland was surveyed into rectangles of 25 killas (25 acres) each. In Punjab (Pakistan and India) and Haryana a murabba is 25 acres, but in Rajasthan's Indira Gandhi Canal area a murabba is 15.625 acres, so always check which one a document means. See every land unit on the ",
+        { href: "/zameen", text: "Pakistani land converter" },
+        ".",
+      ],
+    ],
+  },
+  engineering: {
+    name: "Engineering",
+    keywords: { primary: "engineering unit converter", secondary: ["mechanical engineering units","engineering conversions"] },
+    h1: "Engineering Unit Converters",
+    title: "Engineering Converters â€“ Torque, Density, Acceleration",
+    description:
+      "Engineering unit converter pages for torque, density, acceleration, angular velocity, specific volume and moment of inertia, checked against NIST.",
+    intro: "Mechanical engineering units for torque, density, acceleration and rotation, with exact factors from NIST SP 811 for quick engineering conversions.",
+  },
+  heat: {
+    name: "Heat and temperature",
+    keywords: { primary: "heat and temperature converter", secondary: ["temperature readings","heat transfer units"] },
+    h1: "Heat and Temperature Converters",
+    title: "Heat and Temperature Converters â€“ Â°C, K, BTU, U-value",
+    description:
+      "Heat and temperature converter pages for readings, temperature change, thermal conductivity, U-values, specific heat, heat flux and fuel energy.",
+    intro: "Temperature readings and differences, plus heat transfer units for insulation, HVAC and fuel energy, used in building and process work.",
+    updated: "2026-11-11",
+    extra: {
+      heading: "Common mistake: converting a change like a reading",
+      text: "A temperature reading and a temperature change convert differently. A reading of 10 Â°C is 50 Â°F, but a rise of 10 Â°C is a rise of 18 Â°F. The +32 in the Fahrenheit formula only applies to readings; for a change, multiply by 1.8. A change of 1 Â°C is always a change of 1 K.",
+    },
+  },
+  electricity: {
+    name: "Electricity",
+    keywords: { primary: "electricity unit converter", secondary: ["electrical units","exact si definitions"] },
+    h1: "Electricity Unit Converters",
+    title: "Electricity Converters â€“ Volts, Amps, Ohms, Farads",
+    description:
+      "Electricity unit converter pages for voltage, current, charge, mAh, resistance, conductance, capacitance, inductance and water EC, using exact SI values.",
+    intro: "Electrical units for electronics, batteries and power: voltage, current, charge, resistance, capacitance, inductance and conductivity, with exact SI definitions.",
+  },
+  magnetism: {
+    name: "Magnetism",
+    keywords: { primary: "magnetism unit converter", secondary: ["magnetic units","tesla and gauss"] },
+    h1: "Magnetism Unit Converters",
+    title: "Magnetism Converters â€“ Tesla, Gauss, Oersted, Weber",
+    description:
+      "Magnetism unit converter pages for flux density (tesla, gauss), field strength (A/m, oersted), magnetic flux (weber, maxwell) and ampere-turns.",
+    intro: "Magnetic units in SI and the older CGS system: tesla and gauss, A/m and oersted, weber and maxwell, and ampere-turns. Magnet makers, electrical engineers and physics students use them for magnets, coils and sensors.",
+    updated: "2026-11-11",
+    extra: {
+      heading: "Common mistake: gauss and oersted are not the same thing",
+      text: "Gauss and tesla measure flux density (B); oersted and A/m measure field strength (H). In air, 1 gauss matches 1 oersted, so the two are often swapped, but inside iron or a magnet they can differ a lot, and there is no fixed factor between them. Within one kind the factor is exact: 1 tesla = 10,000 gauss. For scale, the Earthâ€™s field at the surface is about 25 to 65 microtesla (0.25 to 0.65 gauss).",
+    },
+  },
+  fluids: {
+    name: "Fluids",
+    keywords: { primary: "fluid unit converter", secondary: ["flow rates","liquids and gases"] },
+    h1: "Fluid Unit Converters",
+    title: "Fluid Converters â€“ Flow Rate, Viscosity, Concentration",
+    description:
+      "Fluid unit converter pages for flow rate (cusec, GPM, CFM), mass and molar flow, viscosity, concentration, surface tension and permeability.",
+    intro: "Units for liquids and gases: flow rates from cusecs to CFM, viscosity, concentration, surface tension and rock permeability.",
+    updated: "2026-11-11",
+    extra: {
+      heading: "Real-world example: canal water in cusecs",
+      text: "Canal and irrigation water in Pakistan and India is measured in cusecs, cubic feet per second. 1 cusec is about 28.317 liters per second, so an outlet that runs at 10 cusecs for one hour delivers about 1.02 million liters (1,019 cubic meters).",
+    },
+  },
+  light: {
+    name: "Light",
+    keywords: { primary: "light unit converter", secondary: ["optics units","lux and foot-candles"] },
+    h1: "Light Unit Converters",
+    title: "Light Converters â€“ Lux, Nits, Candela, Wavelength",
+    description:
+      "Light unit converter pages for illuminance (lux, foot-candles), luminance (nits), luminous intensity, image resolution (dpi) and wavelength.",
+    intro: "Lighting, display and optics units: lux and foot-candles, nits, candelas, dpi and the link between frequency and wavelength.",
+    updated: "2026-11-11",
+    extra: {
+      heading: "Common mistake: lumens are not lux",
+      text: "Lumens measure the total light a bulb gives out; lux measures how much of it lands on each square meter of a surface (1 lux = 1 lumen per square meter). The same 800-lumen bulb lights a small desk brightly and a large room dimly, so you need the lit area to go from one to the other. A foot-candle is 1 lumen per square foot, about 10.764 lux.",
+    },
+  },
+  radiology: {
+    name: "Radiology",
+    keywords: { primary: "radiation unit converter", secondary: ["radiation dose","absorbed dose"] },
+    h1: "Radiation Unit Converters",
+    title: "Radiation Converters â€“ Sievert, Rem, Gray, Becquerel",
+    description:
+      "Radiation unit converter pages for dose (sievert, rem), absorbed dose (gray, rad), radioactivity (becquerel, curie) and exposure. For information only.",
+    intro: "Radiation dose, absorbed dose, activity and exposure units, old and new. For information only, not for medical or safety decisions.",
+    updated: "2026-11-11",
+    extra: {
+      heading: "Common mistake: treating gray and sievert as the same",
+      text: "Both are joules per kilogram, but they answer different questions. The gray is the energy absorbed; the sievert estimates the effect on the body, weighted by the type of radiation. For X-rays and gamma rays 1 Gy gives 1 Sv, but for alpha particles 1 Gy counts as 20 Sv. So the two only match for some radiation types.",
+    },
+  },
+  other: {
+    name: "Other units and tools",
+    keywords: { primary: "converters and tools", secondary: ["metric prefixes","internet speeds"] },
+    h1: "Other Converters and Tools",
+    title: "Other Converters â€“ Prefixes, Data Rate, px, Case",
+    description:
+      "Other converters and tools: metric prefixes, data transfer rate, decibels, typography (px, pt, rem), lumber volume, text case and number bases.",
+    intro: "Handy converters that do not fit elsewhere: metric prefixes, internet speeds, decibels, font sizes, lumber, text case and number systems.",
+  },
+};
+
+// Order used across the site (menu, homepage, footer, /converters).
+const ORDER = ["common", "land", "engineering", "heat", "electricity", "magnetism", "fluids", "light", "radiology", "other"];
+
+function categoryItem(c) {
+  const pages = PAGES.filter((p) => p.category === c.id).map((p) => ({ slug: p.slug, h1: p.h1, href: pageUrl(p) }));
+  const override = POPULAR_OVERRIDE[c.id]?.map(getPageBySlug).filter(Boolean).map((p) => ({ slug: p.slug, h1: p.h1, href: pageUrl(p) }));
+  const nonSize = PAGES.filter((p) => p.category === c.id && p.tool !== "plot-size");
+  const popular = override ?? nonSize.slice(0, 3).map((p) => ({ slug: p.slug, h1: p.h1, href: pageUrl(p) }));
+  return { id: c.id, name: c.name, h1: c.h1, href: `/${c.id}`, description: c.metaDescription, pages, popular };
+}
+
+function toolItem(t) {
+  const pages = TOOL_PAGES.filter((p) => p.tool === t.id).map((p) => ({ slug: p.slug, h1: p.h1, href: toolPageUrl(p) }));
+  return { id: t.id, name: t.name, h1: t.h1, href: `/${t.id}`, description: t.metaDescription, pages, popular: pages.slice(0, 3) };
+}
+
+export const CONVERTER_GROUPS = ORDER.filter((id) => GROUPS.includes(id)).map((id) => {
+  const items = [
+    ...CATEGORIES.filter((c) => c.group === id).map(categoryItem),
+    ...TOOLS.filter((t) => TOOL_GROUP[t.id] === id).map(toolItem),
+  ];
+  return { id, path: groupPath(id), added: "2026-11-09", ...GROUP_TEXT[id], items };
+}).filter((g) => g.items.length > 0);
+
+export function groupPath(id) {
+  return `/converters/${id}`;
+}
+
+export function getGroup(id) {
+  return CONVERTER_GROUPS.find((g) => g.id === id) ?? null;
+}
+
+// Breadcrumb item for the group a category or tool belongs to.
+export function groupCrumbFor(categoryOrToolId) {
+  const groupId = getCategory(categoryOrToolId)?.group ?? TOOL_GROUP[categoryOrToolId];
+  const g = getGroup(groupId);
+  return g ? { name: g.name, path: g.path } : null;
+}
+
+// The /converters page itself.
+export const ALL_CONVERTERS_PAGE = {
+  path: "/converters",
+  h1: "All Unit Converters",
+  title: "All Unit Converters â€“ Full List A to Z",
+  description:
+    "All unit converters on the site in one list: every group, unit category and pair page, from length and weight to radiation, magnetism and typography.",
+  intro: "The complete unit converter list, grouped by topic: pick a group, a unit category or a single conversion.",
+  keywords: { primary: "all unit converters", secondary: ["unit converter list", "single conversion"] },
+  added: "2026-11-09",
+};
+
+// Small data for the header menu (names and links only).
+export function menuGroups() {
+  return CONVERTER_GROUPS.map((g) => ({
+    id: g.id,
+    name: g.name,
+    href: g.path,
+    items: g.items.map((i) => ({ id: i.id, name: i.name, href: i.href })),
+  }));
+}
+

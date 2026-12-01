@@ -1,0 +1,207 @@
+﻿
+===== FILE: app/robots.js =====
+import { SITE_URL } from "@/lib/config";
+
+export default function robots() {
+  return {
+    rules: { userAgent: "*", allow: "/" },
+    sitemap: `${SITE_URL}/sitemap.xml`,
+  };
+}
+
+
+===== FILE: app/sitemap.js =====
+import { siteEntries } from "@/lib/site-urls";
+import { absoluteUrl } from "@/lib/schema";
+
+// One entry per indexable page. lastModified is the page's real "updated"
+// date (or the day it was added), so it does not change on every deploy.
+export default function sitemap() {
+  return siteEntries().map((e) => ({ url: absoluteUrl(e.path), lastModified: e.lastModified }));
+}
+
+
+===== FILE: app/layout.js =====
+import { Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SITE_NAME, SITE_URL } from "@/lib/config";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import "./globals.css";
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+  preload: true,
+});
+
+export const viewport = {
+  themeColor: "#0F766E",
+};
+
+// Search engine verification codes from env variables; an empty variable outputs nothing.
+const verification = {};
+if (process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION) verification.google = process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION;
+if (process.env.NEXT_PUBLIC_BING_VERIFICATION) verification.other = { "msvalidate.01": process.env.NEXT_PUBLIC_BING_VERIFICATION };
+
+export const metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: "Every measurement, one place.",
+  ...(Object.keys(verification).length > 0 && { verification }),
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-page font-sans text-ink">
+        <Header />
+        <div className="flex-1">{children}</div>
+        <Footer />
+        {/* Vercel Web Analytics: cookie-free; starts collecting once deployed on Vercel. */}
+        <Analytics />
+      </body>
+    </html>
+  );
+}
+
+
+===== FILE: lib/seo.js =====
+import { SITE_NAME, SITE_URL } from "./config.js";
+
+export const MAX_TITLE_LENGTH = 60;
+
+// Full browser title. Adds " | SITE_NAME" only when the result stays
+// under 60 characters; otherwise uses the page title alone.
+export function buildTitle(pageTitle) {
+  const withSite = `${pageTitle} | ${SITE_NAME}`;
+  return withSite.length < MAX_TITLE_LENGTH ? withSite : pageTitle;
+}
+
+// Metadata for a page: title, description, canonical URL and Open Graph.
+// `path` starts with "/", e.g. "/zameen/marla-to-sq-ft".
+// `fullTitle: true` uses the title as is (no " | SITE_NAME").
+// `imagePath`: folder of this page's own opengraph-image.js / twitter-image.js
+// (e.g. the page path). Leave empty to use the site-wide image.
+export function buildMetadata({ title, description, path, fullTitle = false, imagePath = "" }) {
+  const finalTitle = fullTitle ? title : buildTitle(title);
+  const url = `${SITE_URL}${path === "/" ? "" : path}` || SITE_URL;
+  return {
+    title: { absolute: finalTitle },
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: finalTitle,
+      description,
+      url,
+      siteName: SITE_NAME,
+      type: "website",
+      locale: "en_US",
+      images: [{ url: `${imagePath}/opengraph-image`, width: 1200, height: 630, alt: finalTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: finalTitle,
+      description,
+      images: [`${imagePath}/twitter-image`],
+    },
+  };
+}
+
+
+===== FILE: lib/site-urls.js =====
+// Every indexable page with its sitemap date. Used by app/sitemap.js and
+// the tests (keywords, orphans), so both always see the same list.
+//
+// lastModified = the page's own "updated" date, else the day it was added.
+// It does NOT change on every deploy: give a page `updated: "YYYY-MM-DD"`
+// in its data when its content really changes.
+import { PAGES, pageUrl } from "./pages.js";
+import { CATEGORIES } from "./categories.js";
+import { TOOLS, TOOL_PAGES, toolPageUrl } from "./tools.js";
+import { CONVERTER_GROUPS, ALL_CONVERTERS_PAGE } from "./groups.js";
+import { SITE_PAGES } from "./site-pages.js";
+
+// Tools and their pair pages went live on this day.
+const TOOLS_ADDED = "2026-11-09";
+
+// The date a page last really changed: its "updated" date, else the day it was added.
+export const lastModifiedOf = (page, added) => page.updated ?? page.added ?? added;
+
+const entry = (path, page, added) => ({ path, page, lastModified: lastModifiedOf(page, added) });
+
+export function siteEntries() {
+  return [
+    entry("/", SITE_PAGES.home),
+    entry(ALL_CONVERTERS_PAGE.path, ALL_CONVERTERS_PAGE),
+    ...CONVERTER_GROUPS.map((g) => entry(g.path, g)),
+    ...CATEGORIES.map((c) => entry(`/${c.id}`, c)),
+    ...PAGES.map((p) => entry(pageUrl(p), p)),
+    ...TOOLS.map((t) => entry(`/${t.id}`, t, TOOLS_ADDED)),
+    ...TOOL_PAGES.map((p) => entry(toolPageUrl(p), p, TOOLS_ADDED)),
+    entry(SITE_PAGES.about.path, SITE_PAGES.about),
+    entry(SITE_PAGES.contact.path, SITE_PAGES.contact),
+    entry(SITE_PAGES.privacy.path, SITE_PAGES.privacy),
+    entry(SITE_PAGES.howWeVerify.path, SITE_PAGES.howWeVerify),
+  ];
+}
+
+
+===== FILE: lib/site-pages.js =====
+// Titles and meta descriptions for the pages that are not converters.
+// Kept here (not in the page files) so tests can check them.
+import { SITE_NAME } from "./config.js";
+
+export const SITE_PAGES = {
+  home: {
+    path: "/",
+    title: "Free Unit Converter for Every Measurement",
+    keywords: { primary: "unit converter", secondary: ["free unit converter", "common conversions"] },
+    added: "2026-11-08",
+    updated: "2026-11-09",
+    description:
+      "Free worldwide unit converter: length, weight, temperature, currency, engineering and science units, plus Pakistani marla, kanal and acre.",
+  },
+  about: {
+    path: "/about",
+    title: "About",
+    keywords: { primary: `about ${SITE_NAME.toLowerCase()}`, secondary: ["pakistani land units", "conversion factors"] },
+    added: "2026-11-08",
+    updated: "2026-11-11",
+    description: `About ${SITE_NAME}: a free worldwide unit converter with 76 unit categories, from everyday units to engineering and Pakistani land, and how we check results.`,
+  },
+  contact: {
+    path: "/contact",
+    title: `Contact ${SITE_NAME}`,
+    keywords: { primary: `contact ${SITE_NAME.toLowerCase()}`, secondary: ["report a mistake", "suggest a converter"] },
+    added: "2026-11-08",
+    updated: "2026-11-11",
+    description: `Contact ${SITE_NAME} to report a mistake, ask a question or suggest a new unit converter. Find our email address here; we try to reply within a few days.`,
+  },
+  howWeVerify: {
+    path: "/how-we-verify",
+    title: "How We Verify Conversions",
+    keywords: { primary: "how we verify conversions", secondary: ["nist sp 811", "independent reference table", "automated tests"] },
+    added: "2026-11-11",
+    description: `How we verify conversions on ${SITE_NAME}: exact SI and NIST SP 811 definitions, an independent reference table and automated tests for every unit.`,
+  },
+  privacy: {
+    path: "/privacy-policy",
+    title: "Privacy Policy",
+    keywords: { primary: "privacy policy", secondary: ["analytics", "cookies"] },
+    added: "2026-11-08",
+    updated: "2026-11-21",
+    description: `The ${SITE_NAME} privacy policy: conversions stay in your browser, analytics is cookie-free, and how any future ads would use cookies.`,
+  },
+};
+
+
+===== FILE: components/JsonLd.js =====
+import { serializeJsonLd } from "@/lib/schema";
+
+// Structured data for search engines. Build `data` with lib/schema.js.
+export default function JsonLd({ data }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }} />;
+}
+
