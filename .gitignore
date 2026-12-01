@@ -44,6 +44,9 @@ next-env.d.ts
 # IndexNow key file, generated at build from INDEXNOW_KEY
 /public/*.txt
 
+# Allow AI crawler files
+!/public/llms.txt
+!/public/llms-full.txt
 # Playwright
 /test-results/
 /playwright-report/

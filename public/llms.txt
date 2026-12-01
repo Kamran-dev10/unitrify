@@ -1,0 +1,65 @@
+
+# Unitrify
+
+> Unitrify is a free online unit conversion platform providing measurement converters for everyday use, engineering, science, technology and Pakistani land measurements.
+
+Website: https://unitrify.com/
+
+## About Unitrify
+
+Unitrify helps users convert measurements between metric, imperial and specialised measurement units.
+
+The platform includes 76 unit conversion categories and dedicated conversion pages.
+
+## Main Features
+
+- Free online unit conversion tools
+- Length, weight, area and volume conversions
+- Temperature and time conversions
+- Engineering and scientific conversions
+- Electricity and magnetism conversions
+- Flow rate and fluid measurement conversions
+- Data storage and transfer conversions
+- Pakistani land measurement conversions
+- Currency conversion tools
+- Number base and text case converters
+
+## Main Pages
+
+- [Homepage](https://unitrify.com/)
+- [All Converters](https://unitrify.com/converters)
+- [About](https://unitrify.com/about)
+- [Contact](https://unitrify.com/contact)
+- [How We Verify](https://unitrify.com/how-we-verify)
+- [Privacy Policy](https://unitrify.com/privacy-policy)
+
+## Converter Categories
+
+Browse all 76 measurement categories through the website's converter directory.
+
+- [Everyday Units](https://unitrify.com/converters/common)
+- [Pakistani Land](https://unitrify.com/converters/land)
+- [Engineering](https://unitrify.com/converters/engineering)
+- [Heat and Temperature](https://unitrify.com/converters/heat)
+- [Electricity](https://unitrify.com/converters/electricity)
+- [Magnetism](https://unitrify.com/converters/magnetism)
+- [Fluids](https://unitrify.com/converters/fluids)
+- [Light](https://unitrify.com/converters/light)
+- [Radiology](https://unitrify.com/converters/radiology)
+- [Other Units and Tools](https://unitrify.com/converters/other)
+
+## Additional Tools
+
+- [Currency Converter](https://unitrify.com/currency-converter)
+- [Number Converter](https://unitrify.com/number-converter)
+- [Case Converter](https://unitrify.com/case-converter)
+
+## Important Resources
+
+- [XML Sitemap](https://unitrify.com/sitemap.xml)
+- [Robots.txt](https://unitrify.com/robots.txt)
+
+## Contact
+
+Email: info@unitrify.com
+

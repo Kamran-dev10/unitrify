@@ -1,0 +1,188 @@
+
+# Unitrify - Complete Website Information
+
+Website: https://unitrify.com/
+Name: Unitrify
+Type: Free Online Unit Conversion Platform
+Contact: info@unitrify.com
+
+## 1. Platform Overview
+
+Unitrify is an online unit conversion platform designed for users worldwide.
+
+It provides measurement conversion tools covering everyday measurements, engineering, physics, electricity, magnetism, fluid mechanics, lighting, radiation and technology.
+
+The platform includes 76 unit conversion categories, dedicated conversion pages, and additional utility tools.
+
+## 2. Everyday Measurement Categories
+
+- [Length](https://unitrify.com/length)
+- [Weight](https://unitrify.com/weight)
+- [Temperature](https://unitrify.com/temperature)
+- [Area](https://unitrify.com/area)
+- [Volume](https://unitrify.com/volume)
+- [Dry Volume](https://unitrify.com/volume-dry)
+- [Pressure](https://unitrify.com/pressure)
+- [Energy](https://unitrify.com/energy)
+- [Power](https://unitrify.com/power)
+- [Force](https://unitrify.com/force)
+- [Time](https://unitrify.com/time)
+- [Speed](https://unitrify.com/speed)
+- [Angle](https://unitrify.com/angle)
+- [Fuel Consumption](https://unitrify.com/fuel-consumption)
+- [Data Storage](https://unitrify.com/data-storage)
+
+## 3. Pakistani Land Measurement
+
+[Pakistani Land Unit Converter](https://unitrify.com/zameen)
+
+Supports:
+- Marla
+- Kanal
+- Acre
+- Murabba
+- Square Feet
+- Square Yards
+
+Three marla standards:
+- 272.25 square feet
+- 250 square feet
+- 225 square feet
+
+Includes plot size calculations and land measurement conversions.
+
+## 4. Engineering Categories
+
+- [Angular Velocity](https://unitrify.com/angular-velocity)
+- [Acceleration](https://unitrify.com/acceleration)
+- [Angular Acceleration](https://unitrify.com/angular-acceleration)
+- [Density](https://unitrify.com/density)
+- [Specific Volume](https://unitrify.com/specific-volume)
+- [Moment of Inertia](https://unitrify.com/moment-of-inertia)
+- [Torque](https://unitrify.com/torque)
+
+## 5. Heat and Temperature Categories
+
+- [Fuel Energy per Mass](https://unitrify.com/fuel-efficiency-mass)
+- [Fuel Energy per Volume](https://unitrify.com/fuel-efficiency-volume)
+- [Temperature Difference](https://unitrify.com/temperature-interval)
+- [Thermal Expansion](https://unitrify.com/thermal-expansion)
+- [Thermal Resistance](https://unitrify.com/thermal-resistance)
+- [Thermal Conductivity](https://unitrify.com/thermal-conductivity)
+- [Specific Heat Capacity](https://unitrify.com/specific-heat-capacity)
+- [Heat Density](https://unitrify.com/heat-density)
+- [Heat Flux Density](https://unitrify.com/heat-flux-density)
+- [Heat Transfer Coefficient](https://unitrify.com/heat-transfer-coefficient)
+
+## 6. Electricity Categories
+
+- [Electric Charge](https://unitrify.com/charge)
+- [Linear Charge Density](https://unitrify.com/linear-charge-density)
+- [Surface Charge Density](https://unitrify.com/surface-charge-density)
+- [Volume Charge Density](https://unitrify.com/volume-charge-density)
+- [Electric Current](https://unitrify.com/current)
+- [Linear Current Density](https://unitrify.com/linear-current-density)
+- [Surface Current Density](https://unitrify.com/surface-current-density)
+- [Electric Field Strength](https://unitrify.com/electric-field-strength)
+- [Voltage](https://unitrify.com/electric-potential)
+- [Electric Resistance](https://unitrify.com/electric-resistance)
+- [Electric Resistivity](https://unitrify.com/electric-resistivity)
+- [Electric Conductance](https://unitrify.com/electric-conductance)
+- [Electric Conductivity](https://unitrify.com/electric-conductivity)
+- [Capacitance](https://unitrify.com/capacitance)
+- [Inductance](https://unitrify.com/inductance)
+
+## 7. Magnetism Categories
+
+- [Magnetomotive Force](https://unitrify.com/magnetomotive-force)
+- [Magnetic Field Strength](https://unitrify.com/magnetic-field-strength)
+- [Magnetic Flux](https://unitrify.com/magnetic-flux)
+- [Magnetic Flux Density](https://unitrify.com/magnetic-flux-density)
+
+## 8. Fluid Measurement Categories
+
+- [Flow Rate](https://unitrify.com/flow)
+- [Mass Flow Rate](https://unitrify.com/flow-mass)
+- [Molar Flow Rate](https://unitrify.com/flow-molar)
+- [Mass Flux Density](https://unitrify.com/mass-flux-density)
+- [Molar Concentration](https://unitrify.com/concentration-molar)
+- [Solution Concentration](https://unitrify.com/concentration-solution)
+- [Dynamic Viscosity](https://unitrify.com/viscosity-dynamic)
+- [Kinematic Viscosity](https://unitrify.com/viscosity-kinematic)
+- [Surface Tension](https://unitrify.com/surface-tension)
+- [Permeability](https://unitrify.com/permeability)
+
+## 9. Light and Optical Categories
+
+- [Luminance](https://unitrify.com/luminance)
+- [Luminous Intensity](https://unitrify.com/luminous-intensity)
+- [Illuminance](https://unitrify.com/illuminance)
+- [Image Resolution](https://unitrify.com/image-resolution)
+- [Frequency and Wavelength](https://unitrify.com/frequency-wavelength)
+
+## 10. Radiation Categories
+
+- [Radiation Dose](https://unitrify.com/radiation-dose)
+- [Radioactivity](https://unitrify.com/radiation-activity)
+- [Radiation Exposure](https://unitrify.com/radiation-exposure)
+- [Absorbed Dose](https://unitrify.com/radiation-absorbed-dose)
+
+These converters are for information only, not medical or safety decisions.
+
+## 11. Other Categories
+
+- [Metric Prefixes](https://unitrify.com/prefixes)
+- [Data Transfer](https://unitrify.com/data-transfer)
+- [Sound Level](https://unitrify.com/sound-level)
+- [Typography](https://unitrify.com/typography)
+- [Lumber Volume](https://unitrify.com/volume-lumber)
+
+## 12. Additional Conversion Tools
+
+- [Case Converter](https://unitrify.com/case-converter)
+- [Number Converter](https://unitrify.com/number-converter)
+- [Currency Converter](https://unitrify.com/currency-converter)
+
+Currency converter pages provide daily mid-market reference rates.
+
+## 13. Individual Conversion Pages
+
+Unitrify provides dedicated conversion pages using this URL structure:
+
+https://unitrify.com/{category}/{conversion-slug}
+
+Examples:
+- [Marla to Square Feet](https://unitrify.com/zameen/marla-to-sq-ft)
+- [Kanal to Marla](https://unitrify.com/zameen/kanal-to-marla)
+
+Number and currency pair pages use their respective tool routes.
+
+## 14. Verification and Accuracy
+
+Unitrify provides a dedicated page explaining how conversion results are verified.
+
+[How We Verify Conversions](https://unitrify.com/how-we-verify)
+
+The platform references SI definitions, NIST SP 811, independent reference tables and automated tests.
+
+## 15. Website Information Pages
+
+- [Homepage](https://unitrify.com/)
+- [About](https://unitrify.com/about)
+- [Contact](https://unitrify.com/contact)
+- [Privacy Policy](https://unitrify.com/privacy-policy)
+- [All Converters](https://unitrify.com/converters)
+
+## 16. Technical Resources
+
+- [XML Sitemap](https://unitrify.com/sitemap.xml)
+- [Robots.txt](https://unitrify.com/robots.txt)
+- [LLMs.txt](https://unitrify.com/llms.txt)
+
+The sitemap contains the site's indexable pages and should be used to discover the complete current URL inventory.
+
+## 17. Contact Information
+
+Website: https://unitrify.com/
+Email: info@unitrify.com
+
