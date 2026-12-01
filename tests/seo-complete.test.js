@@ -127,7 +127,8 @@ describe("preview protection", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://www.example.com";
     const rules = await nextConfig.headers();
     process.env.NEXT_PUBLIC_SITE_URL = before;
-    const noindex = rules.filter((r) => r.headers.some((h) => h.key === "X-Robots-Tag"));
+    // Site-wide rules only; /llms.txt and /llms-full.txt have their own noindex rule (tests/llms.test.js).
+    const noindex = rules.filter((r) => r.source === "/:path*" && r.headers.some((h) => h.key === "X-Robots-Tag"));
     expect(noindex).toHaveLength(1);
     expect(noindex[0].missing).toEqual([{ type: "host", value: "www\\.example\\.com" }]);
     expect(noindex[0].headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });

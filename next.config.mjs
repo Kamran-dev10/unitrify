@@ -47,12 +47,17 @@ const nextConfig = {
     const host = siteHost();
     const security = { source: "/:path*", headers: SECURITY_HEADERS };
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    // llms.txt files are for AI crawlers: readable, but kept out of search results.
+    const llms = ["/llms.txt", "/llms-full.txt"].map((source) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+    }));
     // No real domain configured: nothing is the real site, so noindex everything.
-    if (!host) return [security, { source: "/:path*", headers: noindex }];
+    if (!host) return [security, ...llms, { source: "/:path*", headers: noindex }];
     // Real domain configured: noindex only when the request host is something else.
     // The host value is a pattern, so dots are escaped to match only real dots.
     const pattern = host.replace(/\./g, "\\.");
-    return [security, { source: "/:path*", missing: [{ type: "host", value: pattern }], headers: noindex }];
+    return [security, ...llms, { source: "/:path*", missing: [{ type: "host", value: pattern }], headers: noindex }];
   },
   cacheComponents: true,
   partialPrefetching: true,

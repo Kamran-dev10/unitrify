@@ -143,13 +143,13 @@ These converters are for information only, not medical or safety decisions.
 - [Number Converter](https://unitrify.com/number-converter)
 - [Currency Converter](https://unitrify.com/currency-converter)
 
-Currency converter pages provide daily mid-market reference rates.
+Currency converter pages provide daily reference rates.
 
 ## 13. Individual Conversion Pages
 
-Unitrify provides dedicated conversion pages using this URL structure:
+Unitrify provides dedicated conversion pages using this URL structure (a pattern, not a page):
 
-https://unitrify.com/{category}/{conversion-slug}
+`/{category}/{conversion-slug}`
 
 Examples:
 - [Marla to Square Feet](https://unitrify.com/zameen/marla-to-sq-ft)
