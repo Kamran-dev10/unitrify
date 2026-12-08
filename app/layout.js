@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SITE_NAME, SITE_URL } from "@/lib/config";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CookieConsent from "@/components/CookieConsent";
 import "./globals.css";
 
 const inter = Inter({
@@ -28,6 +29,9 @@ export const metadata = {
   ...(Object.keys(verification).length > 0 && { verification }),
 };
 
+// Google Analytics 4: only with an ID; the component itself also checks the host.
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "";
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
@@ -37,6 +41,7 @@ export default function RootLayout({ children }) {
         <Footer />
         {/* Vercel Web Analytics: cookie-free; starts collecting once deployed on Vercel. */}
         <Analytics />
+        {GA_ID && <CookieConsent gaId={GA_ID} siteUrl={process.env.NEXT_PUBLIC_SITE_URL || ""} />}
       </body>
     </html>
   );

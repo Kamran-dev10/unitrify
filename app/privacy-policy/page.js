@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, BarChart3, Cookie, Megaphone, MessageSquare, SlidersHorizontal, Mail, Coins } from "lucide-react";
+import { Calculator, BarChart3, ChartLine, Cookie, Megaphone, MessageSquare, SlidersHorizontal, Mail, Coins } from "lucide-react";
 import { CONTACT_EMAIL, SITE_NAME } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
 import { SITE_PAGES } from "@/lib/site-pages";
@@ -8,7 +8,8 @@ import SimplePage, { SimpleSection } from "@/components/SimplePage";
 export const metadata = buildMetadata(SITE_PAGES.privacy);
 
 // Keep this page in step with what the site really does: Vercel Web Analytics
-// (no cookies), the contact form, server-side exchange rates, and future AdSense.
+// (no cookies), Google Analytics (cookies only with consent), the contact form,
+// server-side exchange rates, and future AdSense.
 export default function PrivacyPolicyPage() {
   return (
     <SimplePage
@@ -16,7 +17,7 @@ export default function PrivacyPolicyPage() {
       intro="What we collect when you use this site, and what we do with it."
       path="/privacy-policy"
     >
-      <p className="text-muted">Last updated: November 2026</p>
+      <p className="text-muted">Last updated: December 2026</p>
 
       <p>
         This policy explains what information {SITE_NAME} collects when you use this website and how it
@@ -46,6 +47,30 @@ export default function PrivacyPolicyPage() {
         </p>
       </SimpleSection>
 
+      <SimpleSection icon={ChartLine} title="Google Analytics">
+        <p>
+          We also use Google Analytics 4, a service of Google, to see which pages are used and how people find
+          them. It uses Google Consent Mode: until you choose, all Google storage is set to &quot;denied&quot;, so
+          no analytics cookies are set and Google only receives basic, cookieless signals such as the page
+          viewed. If you click &quot;Accept&quot; in the cookie banner, Google Analytics may set the cookies{" "}
+          <code>_ga</code> and <code>_ga_&lt;ID&gt;</code>, which keep a random ID for up to 2 years. If you
+          click &quot;Reject&quot;, no analytics cookies are set. We do not use Google Analytics for advertising,
+          and we have not turned on Google Signals.
+        </p>
+        <p>
+          You can change your choice at any time with the &quot;Cookie settings&quot; link at the bottom of every
+          page. You can also block Google Analytics on all websites with the{" "}
+          <a href="https://tools.google.com/dlpage/gaoptout" className="text-accent underline">
+            Google Analytics Opt-out Browser Add-on
+          </a>
+          , and read how Google uses data at{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" className="text-accent underline">
+            policies.google.com/technologies/partner-sites
+          </a>
+          .
+        </p>
+      </SimpleSection>
+
       <SimpleSection icon={Coins} title="Exchange rates">
         <p>
           Currency rates come from{" "}
@@ -58,7 +83,10 @@ export default function PrivacyPolicyPage() {
       </SimpleSection>
 
       <SimpleSection icon={Cookie} title="Cookies">
-        <p>This site does not currently use cookies.</p>
+        <p>
+          The only cookies are the Google Analytics cookies described above, and only after you accept. Your
+          cookie choice itself is stored in your browser&apos;s local storage, not in a cookie.
+        </p>
       </SimpleSection>
 
       <SimpleSection icon={Megaphone} title="Advertising">
@@ -84,8 +112,9 @@ export default function PrivacyPolicyPage() {
 
       <SimpleSection icon={SlidersHorizontal} title="Your choices">
         <p>
-          You can block or delete cookies in your browser settings at any time. The converters work without
-          cookies.
+          Use &quot;Cookie settings&quot; at the bottom of any page to accept or reject analytics cookies again.
+          You can also block or delete cookies in your browser settings at any time. The converters work
+          without cookies.
         </p>
       </SimpleSection>
 

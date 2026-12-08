@@ -13,14 +13,16 @@ function siteHost() {
 // Vercel Analytics loads from our own domain (/_vercel/insights/...) on Vercel;
 // va.vercel-scripts.com is its script host outside Vercel (debug mode).
 // Strict-Transport-Security is sent by Vercel, so it is not set here.
+// Google Analytics 4 (only with NEXT_PUBLIC_GA_ID and consent): gtag.js from
+// www.googletagmanager.com, hits to *.google-analytics.com / *.analytics.google.com.
 const CSP = [
   "default-src 'self'",
   // 'unsafe-eval' only for `next dev` (React's dev tools use eval); never in production.
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com`,
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://va.vercel-scripts.com https://www.googletagmanager.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://va.vercel-scripts.com",
+  "connect-src 'self' https://va.vercel-scripts.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",

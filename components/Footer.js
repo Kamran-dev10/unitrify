@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { CONTACT_EMAIL, SITE_NAME } from "@/lib/config";
 import { ALL_CONVERTERS_PAGE, groupPath } from "@/lib/groups";
 import { keyPages } from "@/lib/popular";
+import { CookieSettingsButton } from "@/components/CookieConsent";
 
 // The year is read once at build time and cached, so the footer stays static.
 async function getYear() {
@@ -32,7 +33,7 @@ const COMPANY_LINKS = [
 
 const linkClass = "inline-flex min-h-7 items-center py-0.5 text-sm text-muted transition-colors hover:text-accent";
 
-function Column({ title, links }) {
+function Column({ title, links, children }) {
   return (
     <div>
       <h2 className="text-sm font-semibold text-ink">{title}</h2>
@@ -44,6 +45,7 @@ function Column({ title, links }) {
             </Link>
           </li>
         ))}
+        {children}
       </ul>
     </div>
   );
@@ -93,7 +95,13 @@ export default async function Footer() {
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8">
             <Column title="Converters" links={CONVERTER_LINKS} />
-            <Column title="Company" links={COMPANY_LINKS} />
+            <Column title="Company" links={COMPANY_LINKS}>
+              {process.env.NEXT_PUBLIC_GA_ID && (
+                <li>
+                  <CookieSettingsButton className={`${linkClass} min-h-7 text-left`} />
+                </li>
+              )}
+            </Column>
           </nav>
         </div>
 

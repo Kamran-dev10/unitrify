@@ -489,5 +489,23 @@ test("privacy policy: no [REVIEW] line, mentions analytics, contact form, rates 
   const main = page.getByRole("main");
   await expect(main).not.toContainText("[REVIEW]");
   for (const text of ["Vercel Web Analytics", "contact form", "ExchangeRate-API", "Google AdSense"]) await expect(main).toContainText(text);
+  for (const text of ["Google Analytics", "Consent Mode", "Cookie settings", "Opt-out Browser Add-on"]) await expect(main).toContainText(text);
   await expectNoHorizontalScroll(page);
+});
+
+// Google Analytics runs only on the real domain: on localhost there is no banner and no Google request,
+// even after an interaction (which would otherwise start loading gtag.js).
+test("Google Analytics: nothing loads on a non-production host", async ({ page }) => {
+  const google = [];
+  page.on("request", (r) => {
+    if (/googletagmanager|google-analytics|analytics\.google/.test(r.url())) google.push(r.url());
+  });
+  const errors = watchErrors(page);
+  await open(page, "/weight/kg-to-lbs");
+  await page.mouse.click(5, 5);
+  await page.waitForTimeout(1500);
+  await expect(page.locator("[data-cookie-banner]")).toHaveCount(0);
+  expect(google).toEqual([]);
+  expect(await page.evaluate(() => typeof window.dataLayer)).toBe("undefined");
+  expect(errors).toEqual([]);
 });
