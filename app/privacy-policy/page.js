@@ -8,7 +8,7 @@ import SimplePage, { SimpleSection } from "@/components/SimplePage";
 export const metadata = buildMetadata(SITE_PAGES.privacy);
 
 // Keep this page in step with what the site really does: Vercel Web Analytics
-// (no cookies), Google Analytics (cookies only with consent), the contact form,
+// (no cookies), Google Analytics (nothing loads before "Accept"), the contact form,
 // server-side exchange rates, and future AdSense.
 export default function PrivacyPolicyPage() {
   return (
@@ -50,12 +50,13 @@ export default function PrivacyPolicyPage() {
       <SimpleSection icon={ChartLine} title="Google Analytics">
         <p>
           We also use Google Analytics 4, a service of Google, to see which pages are used and how people find
-          them. It uses Google Consent Mode: until you choose, all Google storage is set to &quot;denied&quot;, so
-          no analytics cookies are set and Google only receives basic, cookieless signals such as the page
-          viewed. If you click &quot;Accept&quot; in the cookie banner, Google Analytics may set the cookies{" "}
-          <code>_ga</code> and <code>_ga_&lt;ID&gt;</code>, which keep a random ID for up to 2 years. If you
-          click &quot;Reject&quot;, no analytics cookies are set. We do not use Google Analytics for advertising,
-          and we have not turned on Google Signals.
+          them, but only if you agree. Until you click &quot;Accept&quot; in the cookie banner, your browser
+          loads nothing from Google and sends nothing to Google: no script, no cookies, no data. If you click
+          &quot;Accept&quot;, Google Analytics loads and may set the cookies <code>_ga</code> and{" "}
+          <code>_ga_&lt;ID&gt;</code>, which keep a random ID for up to 2 years. We use Google Consent Mode
+          with all advertising storage set to &quot;denied&quot;, and we do not use Google Analytics for
+          advertising. If you click &quot;Reject&quot;, or later change your mind, nothing more is sent to
+          Google and the analytics cookies are removed.
         </p>
         <p>
           You can change your choice at any time with the &quot;Cookie settings&quot; link at the bottom of every

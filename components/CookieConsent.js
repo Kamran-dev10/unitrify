@@ -1,9 +1,10 @@
 "use client";
 
-// Google Analytics 4 with Consent Mode v2, plus the cookie banner.
+// Google Analytics 4 in basic consent mode, plus the cookie banner.
 // Rendered by the root layout only when NEXT_PUBLIC_GA_ID is set, and it does
-// nothing unless the page is on the real domain (gaAllowed). Consent starts
-// "denied"; gtag.js loads only after the first interaction or once the page
+// nothing unless the page is on the real domain (gaAllowed). Nothing is loaded
+// from Google until the visitor clicks "Accept": no gtag.js, no pings. With a
+// stored "Accept", gtag.js loads after the first interaction or once the page
 // has been idle for a while, so it never competes with the first paint.
 
 import { useEffect, useRef, useState } from "react";
@@ -25,22 +26,29 @@ const IDLE_DELAY_MS = 4000; // after the load event, then wait for an idle momen
 
 export default function CookieConsent({ gaId, siteUrl }) {
   const [enabled, setEnabled] = useState(false);
+  const [granted, setGranted] = useState(false);
   const [open, setOpen] = useState(false);
   const [loadGa, setLoadGa] = useState(false);
   const firstButton = useRef(null);
   const focusOnOpen = useRef(false);
 
-  // Consent defaults first, then the stored choice, then schedule gtag.js.
+  // Consent defaults and the stored choice go into the dataLayer first (no network),
+  // so gtag.js, if it ever loads, starts with them.
   useEffect(() => {
     if (!gaAllowed(gaId, siteUrl, window.location.hostname)) return;
     gtag("consent", "default", CONSENT_DEFAULT);
     const choice = readConsent();
-    if (choice) gtag("consent", "update", consentUpdate(choice));
+    if (choice === "granted") gtag("consent", "update", consentUpdate(choice));
     /* eslint-disable react-hooks/set-state-in-effect -- one-time read of host and localStorage after hydration */
     setEnabled(true);
+    setGranted(choice === "granted");
     setOpen(choice === null);
     /* eslint-enable react-hooks/set-state-in-effect */
+  }, [gaId, siteUrl]);
 
+  // A stored "Accept": load gtag.js after the first interaction or when idle.
+  useEffect(() => {
+    if (!enabled || !granted || loadGa) return;
     let done = false;
     let timer;
     let idle;
@@ -66,7 +74,7 @@ export default function CookieConsent({ gaId, siteUrl }) {
     if (document.readyState === "complete") afterLoad();
     else window.addEventListener("load", afterLoad, { once: true });
     return cleanup;
-  }, [gaId, siteUrl]);
+  }, [enabled, granted, loadGa]);
 
   // The footer "Cookie settings" button reopens the banner.
   useEffect(() => {
@@ -87,13 +95,20 @@ export default function CookieConsent({ gaId, siteUrl }) {
 
   const choose = (value) => {
     saveConsent(value);
-    if (enabled) gtag("consent", "update", consentUpdate(value));
-    if (value === "denied") clearGaCookies();
     setOpen(false);
+    if (!enabled) return;
+    const accept = value === "granted";
+    // GA's own switch: if gtag.js already loaded on this page, a "Reject" stops every further hit.
+    window[`ga-disable-${gaId}`] = !accept;
+    gtag("consent", "update", consentUpdate(value));
+    setGranted(accept);
+    if (accept) setLoadGa(true); // the click is the interaction: load now
+    else clearGaCookies();
   };
 
   return (
     <>
+      {/* loadGa only turns true after "Accept"; once loaded it stays (ga-disable stops hits after a Reject). */}
       {enabled && loadGa && <GoogleAnalytics gaId={gaId} />}
       {open && (
         <section
