@@ -156,7 +156,7 @@ test("currency: shows a rate, the update time and the attribution link", async (
   await expect(page.getByText(/1 USD = [\d,.]+ PKR/).first()).toBeVisible();
   // One line under the result: the provider's own time, the margin tooltip and the required link.
   const note = page.locator("[data-rates-note]");
-  await expect(note).toHaveText(/^Updated \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M \([A-Z0-9+:-]+\) · Mid-market rate · Source: ExchangeRate-API$/);
+  await expect(note).toHaveText(/^Updated \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M \([A-Z0-9+:-]+\)\s· Mid-market rate\s· Source: ExchangeRate-API$/);
   await expect(note.getByText("Mid-market rate")).toHaveAttribute("title", /Banks and exchange companies may add a margin/);
   await expect(note.getByRole("link", { name: "ExchangeRate-API" })).toHaveAttribute("href", "https://www.exchangerate-api.com");
   // One line on a wide screen; phones keep room for two.
