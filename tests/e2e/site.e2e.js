@@ -135,14 +135,32 @@ test("download time: 1 GB at 100 Mbps = 1 min 20 s", async ({ page }) => {
   await expectNoHorizontalScroll(page);
 });
 
+test("currency: the update time is in the visitor's time zone, without moving the page", async ({ browser, request }) => {
+  const { formatUpdated } = await import("../../lib/currency.js");
+  const { updatedUtc } = await (await request.get("/api/rates")).json();
+  const viewport = { width: 375, height: 800 };
+  const heights = [];
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ timezoneId: "Asia/Karachi", viewport, javaScriptEnabled });
+    const page = await context.newPage();
+    await page.goto("/currency-converter/aed-to-pkr");
+    await expect(page.locator("[data-rates-note] time")).toHaveText(formatUpdated(updatedUtc, javaScriptEnabled ? "Asia/Karachi" : "UTC"));
+    heights.push((await page.locator("[data-rates-note]").boundingBox()).height);
+    await context.close();
+  }
+  expect(heights[0]).toBe(heights[1]);
+});
+
 test("currency: shows a rate, the update time and the attribution link", async ({ page }) => {
   await open(page, "/currency-converter/usd-to-pkr");
   await expect(page.getByText(/1 USD = [\d,.]+ PKR/).first()).toBeVisible();
-  // The provider's own timestamp, under the result.
-  await expect(page.getByText(/^Rate last updated: \d{1,2} \w+ \d{4}, \d{2}:\d{2} UTC$/)).toBeVisible();
-  await expect(page.getByText("This is the mid-market rate. Banks and exchange companies may add a margin")).toBeVisible();
-  const link = page.getByRole("link", { name: "Rates By Exchange Rate API" }).first();
-  await expect(link).toHaveAttribute("href", "https://www.exchangerate-api.com");
+  // One line under the result: the provider's own time, the margin tooltip and the required link.
+  const note = page.locator("[data-rates-note]");
+  await expect(note).toHaveText(/^Updated \d{1,2} \w{3} \d{4}, \d{1,2}:\d{2} [AP]M \([A-Z0-9+:-]+\) · Mid-market rate · Source: ExchangeRate-API$/);
+  await expect(note.getByText("Mid-market rate")).toHaveAttribute("title", /Banks and exchange companies may add a margin/);
+  await expect(note.getByRole("link", { name: "ExchangeRate-API" })).toHaveAttribute("href", "https://www.exchangerate-api.com");
+  // One line on a wide screen; phones keep room for two.
+  expect((await note.boundingBox()).height).toBe(page.viewportSize().width >= 640 ? 20 : 40);
   await expectNoHorizontalScroll(page);
 });
 
@@ -209,6 +227,7 @@ test("every converter page shows the source line", async ({ request }) => {
     const line = html.match(/<p data-source-line[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
     if (!line.includes("Factors from NIST SP 811 and SI definitions")) problems.push(`${path}: no source line`);
     else if (!line.toLowerCase().includes(`datetime="${dates.get(path)}"`)) problems.push(`${path}: wrong date`);
+    else if (!/Updated <time[^>]*>\d{1,2} [A-Z][a-z]{2} \d{4}<\/time>/.test(line.replace(/<!-- -->/g, ""))) problems.push(`${path}: date style`);
     else if (!line.includes('href="/how-we-verify"')) problems.push(`${path}: no verify link`);
   }
   expect(paths.length).toBe(CATEGORIES.length + PAGES.length);
@@ -631,15 +650,17 @@ test("keyword pages: every phrase is on the page, none more than 3 times", async
 
 test("every currency page: update time, margin note, attribution, common amounts", async ({ request }) => {
   const { CURRENCY_PAGES } = await import("../../lib/tools.js");
-  const { tableAmounts } = await import("../../lib/currency.js");
+  const { coversMargin, tableAmounts } = await import("../../lib/currency.js");
   const { updatedUtc } = await (await request.get("/api/rates")).json();
   const iso = new Date(updatedUtc).toISOString();
   for (const path of ["/currency-converter", ...CURRENCY_PAGES.map((p) => `/currency-converter/${p.slug}`)]) {
     const html = await (await request.get(path)).text();
-    expect(html, path).toContain("Rate last updated");
+    expect(html, path).toContain("data-rates-note");
     expect(html, path).toContain(`dateTime="${iso}"`);
     expect(html, path).toContain("so cash rates can differ slightly");
-    expect(html, path).toContain('<a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>');
+    expect(html, path).toContain('<a href="https://www.exchangerate-api.com"');
+    const faqs = JSON.parse([...html.matchAll(/ld\+json">(.*?)<\/script>/g)].map((m) => m[1]).find((j) => j.includes('"FAQPage"')));
+    expect(coversMargin(faqs.mainEntity.map((q) => ({ answer: q.acceptedAnswer.text }))), path).toBe(true);
     const p = CURRENCY_PAGES.find((x) => path.endsWith(x.slug));
     if (p) expect(html.split("<tbody>")[1].split("</tbody>")[0].split("<tr").length - 1, path).toBe(tableAmounts(p.from).length);
     expect(html.replace(/<script[\s\S]*?<\/script>/g, ""), path).not.toMatch(/\{\d+ [A-Z]{3}>|\{date\}|NaN/);

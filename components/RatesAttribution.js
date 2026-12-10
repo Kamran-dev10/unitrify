@@ -1,21 +1,26 @@
-import { formatRatesDateTime } from "@/lib/currency";
+import LocalTime from "@/components/LocalTime";
+import { MARGIN_NOTE } from "@/lib/currency";
 
-// Shown under the result on every page with exchange rates.
+// One small line under the result on every page with exchange rates.
 // updatedUtc is the provider's own timestamp, never the build time.
+// The link to the provider is required by its free plan.
+// Room for two lines on phones, so the visitor's local time never moves the page.
 export default function RatesAttribution({ updatedUtc }) {
   return (
-    <div className="mt-4 space-y-1 text-sm text-muted">
-      <p>
-        Rate last updated: <time dateTime={new Date(updatedUtc).toISOString()}>{formatRatesDateTime(updatedUtc)}</time>
-      </p>
-      <p>
-        This is the mid-market rate. Banks and exchange companies may add a margin, so cash rates can differ slightly.
-      </p>
-      {/* Attribution link required by ExchangeRate-API, kept exactly as given. */}
-      <p className="underline">
-        <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>
-      </p>
-    </div>
+    <p data-rates-note className="mt-4 min-h-10 text-[13px] leading-5 text-muted sm:min-h-5">
+      Updated <LocalTime utc={updatedUtc} />
+      {"\u00a0· "}
+      <span title={MARGIN_NOTE} className="cursor-help whitespace-nowrap">
+        Mid-market rate
+      </span>
+      {"\u00a0· "}
+      <span className="whitespace-nowrap">
+        Source:{" "}
+        <a href="https://www.exchangerate-api.com" className="underline underline-offset-2 transition-colors hover:text-accent">
+          ExchangeRate-API
+        </a>
+      </span>
+    </p>
   );
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { fillRates, formatRatesDateTime, tableAmounts } from "../lib/currency.js";
+import { MARGIN_NOTE, coversMargin, fillRates, formatUpdated, tableAmounts } from "../lib/currency.js";
 import { CURRENCY_PAGES, getTool } from "../lib/tools.js";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
@@ -50,7 +50,17 @@ describe("getRates", () => {
 });
 
 describe("rates on the page", () => {
-  it("shows date and time in UTC", () => expect(formatRatesDateTime(UTC)).toBe("10 December 2026, 00:02 UTC"));
+  it("shows the provider's time in UTC, or in the visitor's zone with its short name", () => {
+    expect(formatUpdated(UTC)).toBe("10 Dec 2026, 12:02 AM (UTC)");
+    expect(formatUpdated(UTC, "Asia/Karachi")).toBe("10 Dec 2026, 5:02 AM (PKT)");
+    expect(formatUpdated(UTC, "Europe/London")).toBe("10 Dec 2026, 12:02 AM (GMT)");
+    expect(formatUpdated(UTC, "America/New_York")).toBe("9 Dec 2026, 7:02 PM (EST)");
+    expect(formatUpdated("Thu, 10 Sep 2026 00:02:32 +0000", "Europe/London")).toBe("10 Sep 2026, 1:02 AM (BST)");
+  });
+  it("the margin note counts as covered only when an answer explains the margin", () => {
+    expect(coversMargin([{ answer: MARGIN_NOTE }])).toBe(true);
+    expect(coversMargin([{ answer: "Rates are published once a day." }])).toBe(false);
+  });
 
   it("fills rates into text, and drops the text when there are none", () => {
     expect(fillRates("On {date}, 100 is {100 AED>PKR}.", { rates: RATES, updatedUtc: UTC })).toBe("On 10 December 2026, 100 is 5,000.00.");

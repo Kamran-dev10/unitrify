@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CURRENCY_PAGES, getTool, relatedToolSlugs } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
-import { convertCurrency, currencyList, fillRates, formatMoney, isoDay, tableAmounts } from "@/lib/currency";
+import { MARGIN_FAQ, convertCurrency, coversMargin, currencyList, fillRates, formatMoney, isoDay, tableAmounts } from "@/lib/currency";
 import PopularPairsTable from "@/components/PopularPairsTable";
 import RateHistoryChart from "@/components/RateHistoryChart";
 import { getRateHistory } from "@/lib/currency-history";
@@ -40,7 +40,8 @@ function buildFaqs(p, data) {
   const answer = (n, from, to) => `${fmtAmount(n)} ${from} is about {${n} ${from}>${to}} ${to} at the latest mid-market rate.`;
   const forward = { question: `How much is ${fmtAmount(a)} ${p.from} in ${p.to}?`, answer: answer(a, p.from, p.to) };
   const reverse = { question: `How many ${p.from} is ${fmtAmount(b)} ${p.to}?`, answer: answer(b, p.to, p.from) };
-  return [...(p.faqs ?? [forward]), reverse, p.extraFaq]
+  const own = [...(p.faqs ?? [forward]), reverse, p.extraFaq];
+  return [...own, ...(coversMargin(own) ? [] : [MARGIN_FAQ])]
     .map((f) => ({ ...f, answer: fillRates(f.answer, data) }))
     .filter((f) => f.answer);
 }
