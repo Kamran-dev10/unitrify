@@ -1,3 +1,5 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 
 // The page must never be wider than the screen (no sideways scrolling).
@@ -508,4 +510,93 @@ test("Google Analytics: nothing loads on a non-production host", async ({ page }
   expect(google).toEqual([]);
   expect(await page.evaluate(() => typeof window.dataLayer)).toBe("undefined");
   expect(errors).toEqual([]);
+});
+
+// ------------------------------------------------------ charts and widgets
+
+test("chart page: table, print view, share code and links", async ({ page }) => {
+  const errors = watchErrors(page);
+  await open(page, "/charts/cm-to-inch");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("CM to Inches Chart (Printable)");
+  await expect(page.getByRole("row", { name: "30 11.81", exact: true })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/charts\/cm-to-inch$/);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open the live converter" })).toHaveAttribute("href", "/length/cm-to-inch");
+  await expectNoHorizontalScroll(page);
+  await page.evaluate(() => { window.print = () => { window.printed = true; }; });
+  await page.getByRole("button", { name: "Print / Save as PDF" }).click();
+  expect(await page.evaluate(() => window.printed)).toBe(true);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/^Source: .*\/charts\/cm-to-inch$/)).toBeVisible();
+  for (const hidden of [page.getByRole("banner"), page.getByRole("contentinfo"), page.getByRole("button", { name: "Print / Save as PDF" })]) await expect(hidden).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("every chart prints on one A4 page", async ({ page }) => {
+  await open(page, "/charts");
+  const paths = [...new Set((await hrefsIn(page.getByRole("main"))).filter((h) => h.startsWith("/charts/")))];
+  expect(paths).toHaveLength(21);
+  for (const path of paths) {
+    await page.goto(path);
+    const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+    expect(pdf.match(/\/Type\s*\/Page[^s]/g), path).toHaveLength(1);
+  }
+});
+
+test("widgets: framed by another site they convert, load nothing else and set no cookies", async ({ page, baseURL, context }) => {
+  const requests = [];
+  page.on("request", (r) => requests.push(new URL(r.url()).pathname));
+  // A real server on another origin (Chrome blocks made-up outside hosts from framing localhost).
+  const host = createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end(`<link rel="icon" href="data:,"><iframe src="${baseURL}/embed/marla-to-sq-ft" width="320" height="260"></iframe>`);
+  }).listen(0, "127.0.0.1");
+  await once(host, "listening");
+  await page.goto(`http://127.0.0.1:${host.address().port}/`);
+  const w = page.frameLocator("iframe");
+  await w.getByLabel("Value").fill("5");
+  await expect(w.getByRole("status")).toHaveText("1,361.25sq ft");
+  await w.getByLabel("Marla size").selectOption("250");
+  await expect(w.getByRole("status")).toHaveText("1,250sq ft");
+  await w.getByRole("button", { name: "Swap units" }).click();
+  await expect(w.getByRole("status")).toHaveText("0.02marla");
+  await w.getByLabel("Value").fill("abc");
+  await expect(w.getByRole("status")).toContainText("Please enter a number");
+  await expect(w.getByRole("link")).toHaveText("Unitrify");
+  expect(await page.frames()[1].evaluate(() => document.documentElement.scrollHeight <= 260)).toBe(true);
+  expect([...new Set(requests)].sort()).toEqual(["/", "/embed/marla-to-sq-ft"]);
+  expect(await context.cookies()).toEqual([]);
+  host.close();
+});
+
+test("framing and robots headers: only /embed/* may be framed, and it is noindex", async ({ request }) => {
+  for (const path of ["/embed/kg-to-lbs", "/embed/feet-to-cm"]) {
+    const r = await request.get(path);
+    expect(r.status(), path).toBe(200);
+    expect(r.headers()["content-security-policy"], path).toContain("frame-ancestors *");
+    expect(r.headers()["x-frame-options"], path).toBeUndefined();
+    expect(r.headers()["x-robots-tag"], path).toContain("noindex");
+    expect(await r.text()).toContain('<meta name="robots" content="noindex, nofollow">');
+  }
+  for (const path of ["/", "/length/cm-to-inch", "/charts", "/charts/cm-to-inch", "/widgets"]) {
+    const h = (await request.get(path)).headers();
+    expect(h["x-frame-options"], path).toBe("SAMEORIGIN");
+    expect(h["content-security-policy"], path).toContain("frame-ancestors 'self'");
+  }
+  expect((await request.get("/embed/usd-to-pkr")).status()).toBe(404);
+  expect((await request.get("/charts/usd-to-pkr")).status()).toBe(404);
+  expect(await (await request.get("/robots.txt")).text()).not.toContain("Disallow");
+});
+
+test("converter pages: chart link and a closed widget box; pages without them are unchanged", async ({ page }) => {
+  await open(page, "/length/cm-to-inch");
+  await expect(page.getByRole("link", { name: "Printable chart" })).toHaveAttribute("href", "/charts/cm-to-inch");
+  const box = page.locator("[data-page-extras] details");
+  await expect(box.locator("pre")).toBeHidden();
+  await box.locator("summary").click();
+  await expect(box.locator("pre")).toContainText("/embed/cm-to-inch");
+  await expectNoHorizontalScroll(page);
+  await open(page, "/length/mm-to-inches");
+  await expect(page.locator("[data-page-extras]")).toHaveCount(0);
 });

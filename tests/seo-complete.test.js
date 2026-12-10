@@ -7,6 +7,8 @@ import { CATEGORIES, categoryHeadings } from "../lib/categories.js";
 import { TOOLS, TOOL_PAGES } from "../lib/tools.js";
 import { CONVERTER_GROUPS, ALL_CONVERTERS_PAGE, menuGroups } from "../lib/groups.js";
 import { SITE_PAGES } from "../lib/site-pages.js";
+import { CHARTS, CHARTS_PAGE } from "../lib/charts.js";
+import { WIDGETS_PAGE } from "../lib/widgets.js";
 import { SITE_NAME } from "../lib/config.js";
 import nextConfig from "../next.config.mjs";
 
@@ -109,6 +111,8 @@ describe("sitemap", () => {
   // link to the rest.
   it("no page is an orphan", () => {
     const linked = new Set(["/", "/about", "/contact", "/privacy-policy", "/how-we-verify", ALL_CONVERTERS_PAGE.path]);
+    // The footer links to /charts and /widgets; /charts lists every chart.
+    for (const p of [CHARTS_PAGE, WIDGETS_PAGE, ...CHARTS]) linked.add(p.path);
     for (const g of CONVERTER_GROUPS) {
       linked.add(g.path);
       for (const i of g.items) {
@@ -138,7 +142,7 @@ describe("preview protection", () => {
 describe("security headers", () => {
   it("every page gets the security headers and a CSP without nonces", async () => {
     const rules = await nextConfig.headers();
-    const all = rules.find((r) => r.source === "/:path*" && !r.missing && r.headers.some((h) => h.key === "Content-Security-Policy"));
+    const all = rules.find((r) => r.source === "/((?!embed/).*)" && r.headers.some((h) => h.key === "Content-Security-Policy"));
     const get = (k) => all.headers.find((h) => h.key === k)?.value;
     expect(get("X-Content-Type-Options")).toBe("nosniff");
     expect(get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");

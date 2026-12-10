@@ -22,11 +22,13 @@ const CONVERTER_LINKS = [
   { href: "/weight", label: "Weight" },
   { href: "/temperature", label: "Temperature" },
   { href: "/currency-converter", label: "Currency" },
+  { href: "/charts", label: "Charts" },
 ];
 
 const COMPANY_LINKS = [
   { href: "/about", label: "About" },
   { href: "/how-we-verify", label: "How we verify" },
+  { href: "/widgets", label: "Widgets" },
   { href: "/contact", label: "Contact" },
   { href: "/privacy-policy", label: "Privacy Policy" },
 ];

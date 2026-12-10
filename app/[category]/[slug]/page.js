@@ -8,6 +8,7 @@ import PlotSizeAnswer from "@/components/PlotSizeAnswer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import PageCards from "@/components/PageCards";
+import PageExtras from "@/components/PageExtras";
 import SourceLine from "@/components/SourceLine";
 import ExtraSection from "@/components/ExtraSection";
 import { lastModifiedOf } from "@/lib/site-urls";
@@ -162,6 +163,7 @@ export default async function ConverterPage({ params }) {
       {page.quickAnswer && <p className="mt-3 text-xl font-semibold text-accent">{page.quickAnswer}</p>}
 
       <div className="mt-8">{tool}</div>
+      <PageExtras slug={page.slug} />
 
       {examples.length > 0 && (
         <section className="mt-12">

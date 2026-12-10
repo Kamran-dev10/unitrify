@@ -1,0 +1,63 @@
+/* Paper version of a chart page: only the title, the tables and the source line.
+   Everything is scoped to the chart page, so no other page prints differently. */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body:has(main[data-page="chart"]) {
+    background: none;
+    color: #000;
+
+    > header,
+    > footer,
+    [data-cookie-banner],
+    nav,
+    button,
+    [data-no-print] {
+      display: none !important;
+    }
+
+    main {
+      max-width: none;
+      padding: 0;
+    }
+
+    main * {
+      color: #000 !important;
+      border-color: #999 !important;
+      box-shadow: none !important;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 16pt;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 10pt;
+    }
+
+    [data-chart-section] {
+      margin-top: 3mm;
+    }
+
+    [data-chart-blocks] {
+      grid-template-columns: repeat(var(--blocks), minmax(0, 1fr));
+      gap: 3mm;
+      margin-top: 1.5mm;
+      font-size: 9pt;
+      line-height: 1.25;
+    }
+
+    th,
+    td {
+      padding: 0.6mm 1.5mm;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+  }
+}

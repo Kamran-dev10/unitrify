@@ -39,6 +39,18 @@ export const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: CSP },
 ];
 
+// Widgets for other websites (/embed/<slug>) are the only pages that may be framed.
+// Their HTML needs nothing but its own inline style and script, so everything
+// else is blocked. X-Frame-Options is left out: it cannot say "any site".
+const EMBED_HEADERS = [
+  ...SECURITY_HEADERS.filter((h) => !["X-Frame-Options", "Content-Security-Policy"].includes(h.key)),
+  {
+    key: "Content-Security-Policy",
+    value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *",
+  },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // "Moment of force" uses the same units as torque: one page, one URL.
@@ -47,7 +59,9 @@ const nextConfig = {
   },
   async headers() {
     const host = siteHost();
-    const security = { source: "/:path*", headers: SECURITY_HEADERS };
+    // Every path except /embed/<slug>, which has its own rule.
+    const security = { source: "/((?!embed/).*)", headers: SECURITY_HEADERS };
+    const embed = { source: "/embed/:path+", headers: EMBED_HEADERS };
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     // llms.txt files are for AI crawlers: readable, but kept out of search results.
     const llms = ["/llms.txt", "/llms-full.txt"].map((source) => ({
@@ -55,11 +69,11 @@ const nextConfig = {
       headers: [{ key: "X-Robots-Tag", value: "noindex" }],
     }));
     // No real domain configured: nothing is the real site, so noindex everything.
-    if (!host) return [security, ...llms, { source: "/:path*", headers: noindex }];
+    if (!host) return [security, embed, ...llms, { source: "/:path*", headers: noindex }];
     // Real domain configured: noindex only when the request host is something else.
     // The host value is a pattern, so dots are escaped to match only real dots.
     const pattern = host.replace(/\./g, "\\.");
-    return [security, ...llms, { source: "/:path*", missing: [{ type: "host", value: pattern }], headers: noindex }];
+    return [security, embed, ...llms, { source: "/:path*", missing: [{ type: "host", value: pattern }], headers: noindex }];
   },
   cacheComponents: true,
   partialPrefetching: true,
