@@ -323,7 +323,8 @@ test("footer: brand, three link columns and the bottom bar", async ({ page }) =>
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByText("Every measurement, one place.")).toBeVisible();
   await expect(footer.getByRole("link", { name: "info@unitrify.com" })).toHaveAttribute("href", "mailto:info@unitrify.com");
-  for (const heading of ["Converters", "Popular", "Company"]) await expect(footer.getByRole("heading", { name: heading })).toBeVisible();
+  for (const heading of ["Converters", "Popular", "Company"]) await expect(footer.getByText(heading, { exact: true })).toBeVisible();
+  await expect(footer.getByRole("heading")).toHaveCount(0);
   await expect(footer.getByRole("link", { name: "kg to lbs" })).toHaveAttribute("href", "/weight/kg-to-lbs");
   await expect(footer.getByRole("link", { name: "USD to PKR" })).toHaveAttribute("href", "/currency-converter/usd-to-pkr");
   await expect(footer.getByRole("link", { name: "How we verify" })).toBeVisible();
@@ -441,7 +442,7 @@ test("marla to sq ft: one table column per marla size", async ({ page }) => {
   for (const size of ["272.25", "250", "225"]) {
     await expect(table.getByRole("columnheader", { name: `sq ft (${size} sq ft marla)` })).toBeVisible();
   }
-  await expect(table.getByRole("row", { name: /^5 marla 1,361.25 sq ft 1,250 sq ft 1,125 sq ft$/ })).toBeVisible();
+  await expect(table.getByRole("row", { name: "5 1,361.25 1,250 1,125", exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
 
@@ -643,4 +644,153 @@ test("every currency page: update time, margin note, attribution, common amounts
     if (p) expect(html.split("<tbody>")[1].split("</tbody>")[0].split("<tr").length - 1, path).toBe(tableAmounts(p.from).length);
     expect(html.replace(/<script[\s\S]*?<\/script>/g, ""), path).not.toMatch(/\{\d+ [A-Z]{3}>|\{date\}|NaN/);
   }
+});
+
+// ------------------------------------------------------ SEO + GEO additions
+
+test("every sitemap page: one h1, no repeated headings, valid JSON-LD with Organization and WebPage", async ({ request }) => {
+  test.setTimeout(240_000);
+  const { siteEntries } = await import("../../lib/site-urls.js");
+  const { countPhrase } = await import("../keyword-pages.js");
+  const problems = [];
+  for (const { path, page: data } of siteEntries()) {
+    const html = await (await request.get(path)).text();
+    if ((html.match(/<h1[ >]/g) ?? []).length !== 1) problems.push(`${path}: not one h1`);
+    const headings = [...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+    if (new Set(headings).size !== headings.length) problems.push(`${path}: repeated heading`);
+
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    const of = (type) => blocks.filter((b) => b["@type"] === type);
+    if (of("Organization").length !== 1) problems.push(`${path}: Organization`);
+    const pages = blocks.filter((b) => /^(Web|About|Contact)Page$/.test(b["@type"]));
+    if (pages.length !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(pages[0].dateModified)) problems.push(`${path}: WebPage`);
+    if (of("BreadcrumbList").length !== (path === "/" ? 0 : 1)) problems.push(`${path}: BreadcrumbList`);
+    const hasFaqs = /Frequently asked questions<|Questions about this chart</.test(html);
+    if (of("FAQPage").length !== (hasFaqs ? 1 : 0)) problems.push(`${path}: FAQPage`);
+    if (/noindex/.test(html.match(/<meta name="robots"[^>]*>/)?.[0] ?? "")) problems.push(`${path}: noindex`);
+
+    // The page's own text, without links to other pages, menus and code boxes.
+    const text = html
+      .match(/<main[\s\S]*<\/main>/)[0]
+      .replace(/<(nav|script|select|details)[\s\S]*?<\/\1>/g, " ")
+      .replace(/<li[^>]*>(?:(?!<\/li>)[\s\S])*?<a [\s\S]*?<\/li>/g, " | ")
+      .replace(/<!-- -->/g, "")
+      .replace(/<\/(h1|h2|h3|p|li|td|th|dt|dd)>/g, " | ")
+      .replace(/<[^>]+>/g, "");
+    const n = countPhrase(text, data.keywords.primary);
+    if (n > 3) problems.push(`${path}: "${data.keywords.primary}" ${n} times`);
+  }
+  expect(problems).toEqual([]);
+});
+
+test("converter page: answer sentence, live working without layout shift, two-column table, other units, unit notes", async ({ page }) => {
+  await open(page, "/length/cm-to-inch");
+  await expect(page.locator("h1 + [data-quick-answer]")).toHaveText("1 centimeter = 0.3937 inches; to convert, divide cm by 2.54.");
+  const working = page.locator("[data-working]");
+  const below = page.locator("[data-page-extras]");
+  const top = async () => (await below.boundingBox()).y;
+  const before = await top();
+  await page.getByLabel("Enter value").fill("25");
+  await expect(working).toHaveText("25 cm ÷ 2.54 = 9.8425 in");
+  expect(await top()).toBe(before);
+  await page.getByLabel("Enter value").fill("");
+  await expect(working).toHaveText("");
+  expect(await top()).toBe(before);
+  await page.getByLabel("Enter value").fill("10");
+  await page.getByRole("button", { name: "Swap units" }).click();
+  await expect(working).toHaveText("10 in × 2.54 = 25.4 cm");
+
+  const tables = page.locator("main table:has(caption)");
+  await expect(tables).toHaveCount(2);
+  const [a, b] = [await tables.nth(0).boundingBox(), await tables.nth(1).boundingBox()];
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2); // side by side, on phones too
+  await expect(page.getByRole("row", { name: "37 14.5669", exact: true })).toBeVisible();
+
+  const other = page.locator("[data-other-units]");
+  await expect(other.getByRole("heading")).toHaveText("1 centimeter in other units");
+  await expect(other.getByRole("link", { name: "Millimeter" })).toHaveAttribute("href", "/length/cm-to-mm");
+  await expect(page.locator("[data-unit-info] h3")).toHaveText(["Centimeter (cm)", "Inch (in)"]);
+  await expect(page.locator("[data-reviewed-by]")).toHaveText("Reviewed by Kamran Ashraf, founder");
+  await expect(page.locator("[data-reviewed-by] a")).toHaveAttribute("href", "/about");
+  await expectNoHorizontalScroll(page);
+});
+
+test("long tables on the top pages match the engine and never scroll sideways", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { TABLE_VALUES } = await import("../../lib/table-values.js");
+  const { getPageBySlug, pageUrl } = await import("../../lib/pages.js");
+  const { convert } = await import("../../lib/convert.js");
+  const { formatResult } = await import("../../lib/engine.js");
+  for (const slug of Object.keys(TABLE_VALUES)) {
+    const p = getPageBySlug(slug);
+    await page.goto(pageUrl(p));
+    const rows = await page.locator("main table:has(caption)").evaluateAll((ts) =>
+      ts.slice(0, 2).flatMap((t) => [...t.tBodies[0].rows].map((r) => [...r.cells].slice(0, 2).map((c) => c.textContent)))
+    );
+    const expected = [...new Set(TABLE_VALUES[slug])].sort((a, b) => a - b);
+    expect(rows.map((r) => r[0]), slug).toEqual(expected.map(formatResult));
+    expect(rows.map((r) => r[1]), slug).toEqual(expected.map((n) => formatResult(convert(n, p.from, p.to, p.unitCategory))));
+    await expectNoHorizontalScroll(page);
+    for (const t of await page.locator("main table:has(caption)").all()) {
+      const fits = await t.evaluate((el) => el.getBoundingClientRect().right <= el.closest("main").getBoundingClientRect().right - 15);
+      expect(fits, `${slug}: table runs past the page margin`).toBe(true);
+    }
+  }
+});
+
+test("chart picture: lazy on the chart and converter page, and the og:image of the chart", async ({ page, request }) => {
+  for (const path of ["/charts/cm-to-inch", "/length/cm-to-inch"]) {
+    await open(page, path);
+    const img = page.locator('img[src="/chart-images/cm-to-inch.png"]');
+    await expect(img).toHaveAttribute("loading", "lazy");
+    await expect(img).toHaveAttribute("alt", /^CM to Inches conversion chart with 100 rows/);
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBe(1000);
+  }
+  await page.goto("/charts/cm-to-inch");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/chart-images\/cm-to-inch\.png$/);
+  expect((await request.get("/chart-images/cm-to-inch.png")).headers()["content-type"]).toBe("image/png");
+});
+
+test("homepage: about text, 5 FAQs with data, one Popular heading", async ({ page }) => {
+  await open(page, "/");
+  await expect(page.getByRole("heading", { name: "Popular", exact: true })).toHaveCount(1);
+  const words = (await page.locator("[data-home-about]").innerText()).split(/\s+/).length;
+  expect(words).toBeGreaterThan(330);
+  expect(words).toBeLessThan(480);
+  await expect(page.locator("[data-home-about]").getByRole("link", { name: "how we verify conversions" })).toHaveAttribute("href", "/how-we-verify");
+  await expect(page.locator("main h3", { hasText: "?" })).toHaveCount(5);
+  await expectNoHorizontalScroll(page);
+});
+
+test("about page: founder bio and Person data", async ({ page }) => {
+  await open(page, "/about");
+  await expect(page.getByRole("heading", { name: "Who is behind it" })).toBeVisible();
+  const person = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(JSON.parse).find((b) => b["@type"] === "Person");
+  expect(person.worksFor["@id"]).toMatch(/#organization$/);
+});
+
+test("currency page: inverse rate, popular pairs from the same rates, 30-day chart", async ({ page, request }) => {
+  const { convertCurrency, formatMoney } = await import("../../lib/currency.js");
+  const { CURRENCY_PAGES } = await import("../../lib/tools.js");
+  const { rates } = await (await request.get("/api/rates")).json();
+  await open(page, "/currency-converter/aed-to-pkr");
+  const rate = (from, to) => formatMoney(convertCurrency(1, from, to, rates));
+  await expect(page.locator("h1 + p")).toHaveText(`1 AED = ${rate("AED", "PKR")} PKR, and 1 PKR = ${rate("PKR", "AED")} AED`);
+  const pairs = page.locator("[data-popular-pairs]");
+  await expect(pairs.locator("tbody tr")).toHaveCount(CURRENCY_PAGES.length);
+  await expect(pairs.getByRole("row").filter({ hasText: "USD/PKR" })).toContainText(rate("USD", "PKR"));
+  await expect(pairs.locator("a")).toHaveCount(CURRENCY_PAGES.length - 1);
+
+  const chart = page.getByRole("img", { name: /^Line chart of 1 AED in PKR/ });
+  await chart.scrollIntoViewIfNeeded();
+  const days = (await chart.locator("polyline").getAttribute("points")).split(" ").length;
+  expect(days).toBeGreaterThanOrEqual(20);
+  expect(days).toBeLessThanOrEqual(30);
+  const label = page.locator("figure p").first();
+  const latest = await label.textContent();
+  await chart.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(label).not.toHaveText(latest);
+  await expectNoHorizontalScroll(page);
 });

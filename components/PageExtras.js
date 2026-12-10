@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Printer } from "lucide-react";
+import ChartImage from "@/components/ChartImage";
 import CodeBox from "@/components/CodeBox";
 import { getChart } from "@/lib/charts";
 import { WIDGETS_PAGE, embedCode, getWidget } from "@/lib/widgets";
@@ -22,6 +23,7 @@ export default function PageExtras({ slug }) {
           Printable chart
         </Link>
       )}
+      {chart && <ChartImage chart={chart} href={chart.path} className="mb-3 mt-1 max-w-56" />}
       {widget && (
         <details>
           <summary className="min-h-11 cursor-pointer py-3 text-muted transition-colors hover:text-ink">

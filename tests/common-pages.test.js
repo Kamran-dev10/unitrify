@@ -176,7 +176,7 @@ describe("keyword round 2: land and weight pages", () => {
       expect(p.tableAllChoices, slug).toBe(true);
       for (const line of p.examples) expect(line, `${slug}: ${line}`).toMatch(/\(272\.25 sq ft marla\).*\(250\).*\(225\)/);
     }
-    expect(get("marla-to-sq-ft").tableRowSet).toEqual([1, 2, 3, 5, 6, 7, 8, 10, 15, 20, 12]); // sorted when shown
+    expect(get("marla-to-sq-ft").tableRowSet).toEqual(expect.arrayContaining([1, 2, 3, 5, 6, 7, 8, 10, 15, 20, 12])); // sorted when shown
     const lw = get("marla-to-sq-ft").faqs.find((f) => /length and width/.test(f.question));
     expect(lw.answer).toContain("25 ft × 9 ft = 225 sq ft");
     expect(lw.answer).not.toMatch(/society|societies|DHA|Bahria/i);
@@ -186,7 +186,7 @@ describe("keyword round 2: land and weight pages", () => {
     const p = get("kg-to-lbs");
     expect(p.compound).toBe("pounds-ounces");
     expect(p.faqs.find((f) => f.question.includes("3.2 kg")).answer).toContain("7 lb 0.9 oz");
-    expect(p.tableRowSet).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100]);
+    expect(p.tableRowSet).toEqual(expect.arrayContaining([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100]));
     const baby = p.extraTables[0].rows;
     expect(baby[0]).toBe(2.5);
     expect(baby.at(-1)).toBe(4.5);

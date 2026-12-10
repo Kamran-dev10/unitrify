@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import { readPrefill } from "@/lib/url-prefill";
-import { COMPOUNDS, compoundText, convertWith, formatSmart, inputMessageFor, prettyNumber, unitsFor } from "@/lib/engine";
+import { COMPOUNDS, compoundText, convertWith, formatSmart, inputMessageFor, prettyNumber, unitsFor, workingText } from "@/lib/engine";
 import ConversionTable from "@/components/ConversionTable";
 import UnitOptionPicker from "@/components/UnitOptionPicker";
 import ResultBox from "@/components/ResultBox";
+
+// The table only changes with the category setting, not with every typed digit.
+const Table = memo(ConversionTable);
+const NONE = [];
 
 const selectClass =
   "select-chevron h-12 w-full appearance-none rounded-control border border-field bg-surface px-4 text-base outline-none transition-colors focus:border-accent";
@@ -34,7 +38,7 @@ export default function Converter({
   defaultValue = "1",
   alsoShow = [],
   compound,
-  tableRows = [],
+  tableRows = NONE,
   tableRowSet,
   tableAllChoices = false,
   tableTitle,
@@ -63,8 +67,9 @@ export default function Converter({
   const [optionValue, setOptionValue] = useState(option?.defaultValue);
   const id = useId();
 
-  const options = option ? { [option.key]: optionValue } : {};
+  const options = useMemo(() => (option ? { [option.key]: optionValue } : {}), [option, optionValue]);
   const units = unitsFor(data, options);
+  const fromUnit = units.find((u) => u.id === fromId);
   const toUnit = units.find((u) => u.id === toId);
   const result = convertWith(data, value, fromId, toId, options);
   const resultText = formatSmart(result);
@@ -162,6 +167,7 @@ export default function Converter({
           copyText={isEmpty ? "" : resultText}
           message={message}
           messageId={`${id}-message`}
+          working={isEmpty || message ? "" : workingText(value, fromUnit, toUnit, data.allowNegative)}
           extra={
             compound ? (
               // Always rendered (even when empty) so the box keeps its height.
@@ -187,7 +193,7 @@ export default function Converter({
       {children}
 
       {tableFrom && tableTo && (
-        <ConversionTable
+        <Table
           data={data}
           fromId={tableFrom}
           toId={tableTo}

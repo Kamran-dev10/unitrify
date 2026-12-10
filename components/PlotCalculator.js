@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatResult, plotAreaWith } from "@/lib/engine";
+import { factorText, formatResult, plotAreaWith } from "@/lib/engine";
 import { MARLA_STANDARDS } from "@/lib/marla";
 import MarlaSizePicker from "@/components/MarlaSizePicker";
 import ResultBox from "@/components/ResultBox";
@@ -66,6 +66,7 @@ export default function PlotCalculator({ data, children }) {
           value={marlaText}
           unit="marla"
           copyText={marlaText}
+          working={area ? `${factorText(Number(length))} ft × ${factorText(Number(width))} ft ÷ ${marlaSize} = ${marlaText} marla` : ""}
           message={showMessage ? "Please enter length and width as numbers, like 25 and 50." : ""}
           extra={
             // Always shown (with dashes when empty) so the box keeps its height.

@@ -13,6 +13,48 @@ export const tableRowsFor = (extraRows = [], rowSet) =>
 const th = "px-4 py-3 text-sm font-medium text-muted sm:px-5";
 const td = "whitespace-nowrap px-4 py-3 sm:px-5";
 
+// Longer tables are shown as two compact tables side by side.
+const COMPACT_FROM = 40;
+
+// The units are in the headings only and the styles on the <table>, which
+// keeps a 120-row table small. Two columns fit side by side on a phone too;
+// tables with more columns go one under the other there.
+function CompactBlocks({ rows, heads, cells }) {
+  const half = Math.ceil(rows.length / 2);
+  return (
+    <div className={`mt-4 grid items-start gap-3 sm:grid-cols-2 ${heads.length === 2 ? "grid-cols-2" : ""}`}>
+      {[rows.slice(0, half), rows.slice(half)].map((block) => (
+        <table
+          key={block[0]}
+          className="w-full border-collapse border border-line bg-surface text-left text-sm tabular-nums [&_td+td]:font-medium [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-2 [&_th]:text-xs [&_th]:align-bottom [&_th]:font-medium [&_th]:text-muted [&_tr]:border-b [&_tr]:border-line sm:[&_td]:px-3 sm:[&_th]:px-3 sm:[&_th]:text-sm"
+        >
+          <caption className="sr-only">
+            {formatResult(block[0])} to {formatResult(block.at(-1))}
+          </caption>
+          <thead>
+            <tr>
+              {heads.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.map((n) => (
+              <tr key={n}>
+                {cells(n).map((text, i) => (
+                  <td key={i}>{text}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+    </div>
+  );
+}
+
 // Plain HTML table of common values. No hooks, so it works both on the
 // server and inside the Converter (where it follows the marla standard).
 export default function ConversionTable({
@@ -45,6 +87,8 @@ export default function ConversionTable({
         }))
       : [{ key: "one", label: `${to.name} (${to.symbol})`, opts: options }];
   const compoundInfo = compound ? COMPOUNDS[compound] : null;
+  const rows = tableRowsFor(extraRows, rowSet);
+  const compact = rows.length > COMPACT_FROM;
 
   return (
     <section className="mt-12">
@@ -58,6 +102,17 @@ export default function ConversionTable({
         </p>
       )}
 
+      {compact ? (
+        <CompactBlocks
+          rows={rows}
+          heads={[`${from.name} (${from.symbol})`, ...columns.map((c) => c.label), ...(compoundInfo ? [compoundInfo.label] : [])]}
+          cells={(n) => [
+            formatResult(n),
+            ...columns.map((c) => formatResult(convertWith(data, n, fromId, toId, c.opts))),
+            ...(compoundInfo ? [compoundText(data, n, fromId, compound, options)] : []),
+          ]}
+        />
+      ) : (
       <div className="mt-4 overflow-x-auto rounded-card border border-line bg-surface shadow-card">
         <table className="w-full min-w-[18rem] border-collapse text-left">
           <thead>
@@ -78,7 +133,7 @@ export default function ConversionTable({
             </tr>
           </thead>
           <tbody>
-            {tableRowsFor(extraRows, rowSet).map((n) => (
+            {rows.map((n) => (
               <tr key={n} className="border-b border-line last:border-b-0">
                 <td className={td}>
                   {formatResult(n)} {from.symbol}
@@ -94,6 +149,7 @@ export default function ConversionTable({
           </tbody>
         </table>
       </div>
+      )}
     </section>
   );
 }

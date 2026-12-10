@@ -7,7 +7,8 @@ import PageCards from "@/components/PageCards";
 import PrintButton from "@/components/PrintButton";
 import SourceLine from "@/components/SourceLine";
 import { CHARTS, CHARTS_PAGE, converterUrl, getChart } from "@/lib/charts";
-import { getUnits } from "@/lib/convert";
+import ChartImage from "@/components/ChartImage";
+import { chartHeads, chartImage } from "@/lib/chart-images";
 import { absoluteUrl, faqSchema } from "@/lib/schema";
 import { buildMetadata } from "@/lib/seo";
 import { lastModifiedOf } from "@/lib/site-urls";
@@ -24,7 +25,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }) {
   const chart = getChart((await params).slug);
-  return chart ? buildMetadata(chart) : {};
+  if (!chart) return {};
+  const { src, ...image } = chartImage(chart);
+  return buildMetadata({ ...chart, image: { url: src, ...image } });
 }
 
 // Blocks side by side on a wide screen. On a phone, two-column tables still fit
@@ -73,9 +76,7 @@ export default async function ChartPage({ params }) {
   const chart = getChart((await params).slug);
   if (!chart) notFound();
 
-  const units = getUnits(chart.page.unitCategory);
-  const symbol = (id) => units.find((u) => u.id === id)?.symbol;
-  const heads = [chart.fromLabel ?? symbol(chart.page.from), ...chart.cols.map((col) => col.label ?? symbol(col.to))];
+  const heads = chartHeads(chart);
   const related = chart.related.map(getChart).map((c) => ({ slug: c.slug, h1: `${c.name} chart`, href: c.path }));
 
   return (
@@ -109,6 +110,12 @@ export default async function ChartPage({ params }) {
       <p className="mt-2 hidden text-xs print:block">Source: {absoluteUrl(chart.path).replace(/^https?:\/\//, "")}</p>
 
       <div data-no-print>
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold tracking-tight">Chart as a picture</h2>
+          <p className="mt-1 text-sm text-muted">Save it to your phone or pin it. Open the picture to see it full size.</p>
+          <ChartImage chart={chart} href={chartImage(chart).src} className="mt-4 max-w-sm" />
+        </section>
+
         <section className="mt-12">
           <h2 className="text-xl font-semibold tracking-tight">Questions about this chart</h2>
           <div className="mt-4 space-y-6">

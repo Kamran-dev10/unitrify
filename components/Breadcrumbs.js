@@ -1,11 +1,16 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import { breadcrumbSchema } from "@/lib/schema";
+import { breadcrumbSchema, webPageSchema } from "@/lib/schema";
+import { pageSchemaData } from "@/lib/page-schema";
 
 // items: [{ name, path }]. The last item is the current page.
-export default function Breadcrumbs({ items }) {
+// Also adds the page's WebPage data, so every page with breadcrumbs has both.
+// dateModified: only for pages that change without an edit (currency rates).
+export default function Breadcrumbs({ items, dateModified }) {
+  const page = pageSchemaData(items.at(-1).path, dateModified);
   return (
     <>
+      {page && <JsonLd data={webPageSchema(page)} />}
       <JsonLd data={breadcrumbSchema(items)} />
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

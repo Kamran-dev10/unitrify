@@ -35,10 +35,11 @@ const COMPANY_LINKS = [
 
 const linkClass = "inline-flex min-h-7 items-center py-0.5 text-sm text-muted transition-colors hover:text-accent";
 
+// Footer titles are plain text, not headings, so they stay out of the page outline.
 function Column({ title, links, children }) {
   return (
     <div>
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      <p className="text-sm font-semibold text-ink">{title}</p>
       <ul className="mt-3 space-y-1.5">
         {links.map((l) => (
           <li key={l.href}>
@@ -60,9 +61,9 @@ export default async function Footer() {
     <footer className="mt-20 border-t border-line bg-subtle">
       <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-12">
         <nav aria-labelledby="footer-popular" className="mb-10 border-b border-line pb-10">
-          <h2 id="footer-popular" className="text-sm font-semibold text-ink">
+          <p id="footer-popular" className="text-sm font-semibold text-ink">
             Popular
-          </h2>
+          </p>
           <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-4">
             {keyPages().map((l) => (
               <li key={l.href}>

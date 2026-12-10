@@ -2,11 +2,12 @@ import { groupCrumbFor } from "@/lib/groups";
 import { getTool, CURRENCY_PAGES } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
-import { currencyList } from "@/lib/currency";
+import { currencyList, isoDay } from "@/lib/currency";
 import ToolShell from "@/components/ToolShell";
 import CurrencyConverter from "@/components/CurrencyConverter";
 import RatesAttribution, { NoRatesMessage } from "@/components/RatesAttribution";
 import FaqSection from "@/components/FaqSection";
+import PopularPairsTable from "@/components/PopularPairsTable";
 import PageCards from "@/components/PageCards";
 
 const tool = getTool("currency-converter");
@@ -26,6 +27,7 @@ export default async function CurrencyConverterPage() {
       ].filter(Boolean)}
       h1={tool.h1}
       appName={tool.title}
+      dateModified={data ? isoDay(data.updatedUtc) : undefined}
       tool={
         data ? (
           <>
@@ -39,10 +41,14 @@ export default async function CurrencyConverterPage() {
     >
       <p className="mt-10 text-lg leading-relaxed">{tool.intro}</p>
 
-      <section className="mt-12">
-        <h2 className="text-xl font-semibold tracking-tight">Popular currency pairs</h2>
-        <PageCards pages={pairs} />
-      </section>
+      {data ? (
+        <PopularPairsTable rates={data.rates} />
+      ) : (
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold tracking-tight">Popular pairs</h2>
+          <PageCards pages={pairs} />
+        </section>
+      )}
 
       <FaqSection faqs={tool.faqs} />
     </ToolShell>

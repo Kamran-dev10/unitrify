@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { CURRENCY_PAGES, getTool, relatedToolSlugs } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
-import { convertCurrency, currencyList, fillRates, formatMoney, tableAmounts } from "@/lib/currency";
+import { convertCurrency, currencyList, fillRates, formatMoney, isoDay, tableAmounts } from "@/lib/currency";
+import PopularPairsTable from "@/components/PopularPairsTable";
+import RateHistoryChart from "@/components/RateHistoryChart";
+import { getRateHistory } from "@/lib/currency-history";
 import ToolShell from "@/components/ToolShell";
 import CurrencyConverter from "@/components/CurrencyConverter";
 import RatesAttribution, { NoRatesMessage } from "@/components/RatesAttribution";
@@ -50,6 +53,11 @@ export default async function CurrencyPairPage({ params }) {
   const data = await getRates();
   const rates = data?.rates ?? null;
   const one = rates ? formatMoney(convertCurrency(1, p.from, p.to, rates)) : null;
+  const inverse = rates ? formatMoney(convertCurrency(1, p.to, p.from, rates)) : null;
+  const history = (await getRateHistory()).map((d) => {
+    const value = convertCurrency(1, p.from, p.to, d.rates);
+    return { date: d.date, value, text: formatMoney(value) };
+  });
   const related = relatedToolSlugs(p, CURRENCY_PAGES).map(getPage).filter(Boolean).map((r) => ({ ...r, href: url(r) }));
 
   return (
@@ -62,7 +70,8 @@ export default async function CurrencyPairPage({ params }) {
       ].filter(Boolean)}
       h1={p.h1}
       appName={p.title}
-      quickAnswer={one ? `1 ${p.from} = ${one} ${p.to}` : null}
+      quickAnswer={one ? `1 ${p.from} = ${one} ${p.to}, and 1 ${p.to} = ${inverse} ${p.from}` : null}
+      dateModified={data ? isoDay(data.updatedUtc) : undefined}
       tool={
         data ? (
           <>
@@ -112,6 +121,15 @@ export default async function CurrencyPairPage({ params }) {
           </div>
         </section>
       )}
+
+      {history.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold tracking-tight">Last 30 days</h2>
+          <RateHistoryChart points={history} from={p.from} to={p.to} />
+        </section>
+      )}
+
+      {rates && <PopularPairsTable rates={rates} current={p.slug} />}
 
       <FaqSection faqs={buildFaqs(p, data)} />
     </ToolShell>

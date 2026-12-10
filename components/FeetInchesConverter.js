@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { feetInchesToCmWith, formatResult } from "@/lib/engine";
+import { factorText, feetInchesToCmWith, formatResult } from "@/lib/engine";
 import ResultBox from "@/components/ResultBox";
 
 const inputClass =
@@ -55,6 +55,7 @@ export default function FeetInchesConverter({ data }) {
         value={isEmpty ? "" : resultText}
         unit="cm"
         copyText={isEmpty ? "" : resultText}
+        working={cm === null ? "" : `${factorText(Number(feet))} ft × 30.48 + ${factorText(Number(inches))} in × 2.54 = ${resultText} cm`}
         message={!isEmpty && cm === null ? "Please enter feet and inches as numbers, like 5 and 4." : ""}
       />
     </section>

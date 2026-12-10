@@ -10,9 +10,12 @@ import JsonLd from "@/components/JsonLd";
 import PageCards from "@/components/PageCards";
 import PageExtras from "@/components/PageExtras";
 import SourceLine from "@/components/SourceLine";
+import OtherUnitsTable from "@/components/OtherUnitsTable";
+import UnitInfo from "@/components/UnitInfo";
 import ExtraSection from "@/components/ExtraSection";
 import { lastModifiedOf } from "@/lib/site-urls";
 import { PAGES, POPULAR_SIZE_PAGES, getPage, getPageBySlug, pageUrl, relatedSlugsFor } from "@/lib/pages";
+import { quickAnswerFor } from "@/lib/quick-answer";
 import { getCategory } from "@/lib/categories";
 import { buildMetadata } from "@/lib/seo";
 import { groupCrumbFor } from "@/lib/groups";
@@ -121,7 +124,7 @@ export default async function ConverterPage({ params }) {
       <>
         <FeetInchesConverter data={data} />
         {content}
-        <ConversionTable data={data} fromId={page.from} toId={page.to} title={page.tableTitle} />
+        <ConversionTable data={data} fromId={page.from} toId={page.to} title={page.tableTitle} rowSet={page.tableRowSet} />
       </>
     );
   } else {
@@ -161,10 +164,12 @@ export default async function ConverterPage({ params }) {
         ].filter(Boolean)}
       />
       <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{page.h1}</h1>
-      {page.quickAnswer && <p className="mt-3 text-xl font-semibold text-accent">{page.quickAnswer}</p>}
+      <p data-quick-answer className="mt-3 text-lg font-medium leading-relaxed text-accent">{quickAnswerFor(page)}</p>
 
       <div className="mt-8">{tool}</div>
       <PageExtras slug={page.slug} />
+
+      <OtherUnitsTable page={page} />
 
       {examples.length > 0 && (
         <section className="mt-12">
@@ -192,6 +197,8 @@ export default async function ConverterPage({ params }) {
       ))}
 
       {page.extra && <ExtraSection extra={page.extra} />}
+
+      <UnitInfo page={page} />
 
       {page.showPopularSizes && (
         <section className="mt-12">
