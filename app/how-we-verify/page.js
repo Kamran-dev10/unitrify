@@ -28,7 +28,8 @@ export default function HowWeVerifyPage() {
         {SITE_NAME}’s numbers come from and how we check them. Today the site has {fmt(unitCount)} units in{" "}
         {fmt(categoryCount)} categories and {fmt(pairCount)} pair pages such as{" "}
         <Link href="/length/cm-to-inch" className="text-accent underline">cm to inches</Link>, and every one of them
-        goes through the checks below.
+        goes through the checks below. To learn who the site is for and what it covers, read{" "}
+        <Link href="/about" className="text-accent underline">about {SITE_NAME}</Link>.
       </p>
 
       <SimpleSection icon={Ruler} title="1. Exact definitions first">
@@ -80,7 +81,8 @@ export default function HowWeVerifyPage() {
 
       <SimpleSection icon={Mail} title="Found a mistake?">
       <p>
-        Please tell us. Email{" "}
+        Please tell us. Use the{" "}
+        <Link href="/contact" className="text-accent underline">contact form</Link> or email{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-accent underline">
           {CONTACT_EMAIL}
         </a>{" "}

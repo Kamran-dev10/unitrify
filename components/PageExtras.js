@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Printer } from "lucide-react";
 import CodeBox from "@/components/CodeBox";
 import { getChart } from "@/lib/charts";
-import { embedCode, getWidget } from "@/lib/widgets";
+import { WIDGETS_PAGE, embedCode, getWidget } from "@/lib/widgets";
 
 // Under a converter, when the page has them: a link to its printable chart and
 // a closed box with the code to add the converter to another website.
@@ -29,6 +29,13 @@ export default function PageExtras({ slug }) {
           </summary>
           <div className="mt-2">
             <CodeBox code={embedCode(widget)} label="widget code" />
+            <Link
+              href={WIDGETS_PAGE.path}
+              prefetch={false}
+              className="mt-1 inline-flex min-h-11 items-center text-accent underline transition-colors hover:text-accent-hover"
+            >
+              See all free widgets
+            </Link>
           </div>
         </details>
       )}

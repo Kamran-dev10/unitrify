@@ -5,6 +5,7 @@ import { PAGES, POPULAR_SIZE_PAGES } from "@/lib/pages";
 import { byPopularity } from "@/lib/popular";
 import { buildMetadata } from "@/lib/seo";
 import { groupCrumbFor, getGroup } from "@/lib/groups";
+import { relatedCategoriesFor } from "@/lib/related-categories";
 import { categoryData } from "@/lib/category-data";
 import { faqSchema, webApplicationSchema } from "@/lib/schema";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -57,6 +58,7 @@ export default async function CategoryPage({ params }) {
   // Every pair page of this category, most popular first (lib/popular.js).
   const pairPages = byPopularity(PAGES.filter((p) => p.category === c.id && p.tool !== "plot-size"));
   const faqs = c.faqs ?? [];
+  const related = relatedCategoriesFor(c.id);
   const extra = EXTRA_TOOLS[c.id];
   // Only this category's units go to the browser.
   const data = categoryData(c.id);
@@ -170,6 +172,13 @@ export default async function CategoryPage({ params }) {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold tracking-tight">Related categories</h2>
+          <PageCards pages={related} columns={3} />
         </section>
       )}
 

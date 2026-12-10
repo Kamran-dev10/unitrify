@@ -1,9 +1,11 @@
+import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import PageCards from "@/components/PageCards";
 import { CHARTS, CHARTS_PAGE, chartGroups } from "@/lib/charts";
 import { itemListSchema } from "@/lib/schema";
 import { buildMetadata } from "@/lib/seo";
+import { WIDGETS_PAGE } from "@/lib/widgets";
 
 export const metadata = buildMetadata(CHARTS_PAGE);
 
@@ -25,6 +27,13 @@ export default function ChartsPage() {
           <PageCards pages={g.items.map((c) => ({ slug: c.slug, h1: `${c.name} chart`, href: c.path }))} />
         </section>
       ))}
+      <p className="mt-12 leading-relaxed">
+        Have a website? Our{" "}
+        <Link href={WIDGETS_PAGE.path} className="text-accent underline transition-colors hover:text-accent-hover">
+          free widgets
+        </Link>{" "}
+        put a live converter on your own page.
+      </p>
     </main>
   );
 }

@@ -77,6 +77,7 @@ Colours are defined as theme tokens in `app/globals.css`. Use the tokens
 - Keyword rule: primary in title or h1, once in the description; 2-4 secondary; primary unique. Titles < 60 (`buildTitle`), descriptions 110-155, unique.
 - Key pages: `lib/popular.js` (22 most-searched pages → footer "Popular", homepage, `byPopularity` order on category hubs). Footer "Converters" links only /converters + everyday groups/hubs.
 - Key search phrases per page: `tests/keyword-pages.js` (primary in title, h1 and once in the description; no phrase more than 3 times on the rendered page).
+- `lib/related-categories.js`: "Related categories" block on category pages with few inlinks (4-6 same group + 1-2 from a related group).
 - Related rule: same category first, then same group, then `"/<category>"`; never an unrelated category.
 - Tests: `npm test` (Vitest, `tests/*.test.js`; `reference.test.js` is an independent NIST table for every unit). `npm run test:e2e` builds and runs Playwright (`tests/e2e/*.e2e.js`, desktop 1280px + phone 375px). Open findings and decisions: `REVIEW.md`.
 - Client components never import the unit registry: pages pass `categoryData(id)` (`lib/category-data.js`) and components use `lib/engine.js`.
