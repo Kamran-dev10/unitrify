@@ -27,6 +27,7 @@ export const metadata = {
   title: SITE_NAME,
   description: "Every measurement, one place.",
   ...(Object.keys(verification).length > 0 && { verification }),
+  other: { "p:domain_verify": "74f450b7d67fa53969a779639cd8d114" }, // Pinterest
 };
 
 // Google Analytics 4: only with an ID; the component itself also checks the host.
