@@ -24,7 +24,7 @@ function loadData() {
   return dataPromise;
 }
 
-// Exchange rates come from our own server (/api/rates, cached for 24 hours),
+// Exchange rates come from our own server (/api/rates, refreshed hourly),
 // fetched only when someone types a currency query.
 let ratesPromise = null;
 function loadRates() {

@@ -17,7 +17,7 @@ const entries = siteEntries();
 
 // h1 of the pages whose data has no h1 field.
 const SITE_H1 = {
-  "/": "Every measurement, one place.",
+  "/": "Unit converter for every measurement",
   "/about": `About ${SITE_NAME}`,
   "/contact": `Contact ${SITE_NAME}`,
   "/privacy-policy": "Privacy Policy",

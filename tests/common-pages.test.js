@@ -1,3 +1,4 @@
+import { countPhrase } from "./keyword-pages.js";
 import { describe, it, expect } from "vitest";
 import { convert } from "../lib/convert.js";
 import { COMMON_PAGES } from "../lib/pages-common.js";
@@ -94,7 +95,7 @@ describe("length keyword pages", () => {
 
   it("variants are used, each at most once in the page text", () => {
     const variants = {
-      "cm-to-inch": ["cm to in ", "convert cm to inches", "how many inches in a centimeter", "1 cm to inches", "10 cm to inches", "70 cm in inches", "centimetres to inches"],
+      "cm-to-inch": ["centimeters to inches", "cm into inches", "how many cm in an inch", "convert cm to inches", "how many inches in a centimeter", "10 cm to inches", "70 cm in inches", "centimetres to inches"],
       "cm-to-m": ["centimetre to metre", "cm to meter", "how to convert cm to m", "1 cm to m"],
       "inches-to-feet": ["in to ft", "inch to feet converter", "1 inch to feet", "59 inches to feet", "70 inches to feet and inches", "66 inches = 5 ft 6 in"],
       "inches-to-meters": ["inches to m ", "inch to m ", "how many inches in a meter", "1 inch in m", "inches in one meter"],
@@ -138,9 +139,9 @@ describe("keyword round 2: land and weight pages", () => {
     [p.h1, p.quickAnswer, p.intro, p.formula, ...(p.examples ?? []), ...p.faqs.flatMap((f) => [f.question, f.answer]), p.extra?.text ?? ""]
       .join(" ")
       .toLowerCase();
-  const count = (text, phrase) => text.split(phrase.toLowerCase()).length - 1;
+  const count = countPhrase; // whole words: "5 marla" is not counted inside "15 marla"
   const PAGES_2 = {
-    "marla-to-sq-ft": ["marla to sq ft", ["marla in sq ft", "1 marla sq ft", "how many square feet in one marla", "marla calculator", "3 marla in square feet", "5 marla in square feet", "7 marla in square feet", "8 marla in square feet", "10 marla in square feet"]],
+    "marla-to-sq-ft": ["marla to square feet", ["12 marla in square feet", "15 marla in square feet", "marla in sq ft", "1 marla sq ft", "how many square feet in one marla", "marla calculator", "3 marla in square feet", "5 marla in square feet", "7 marla in square feet", "8 marla in square feet", "10 marla in square feet"]],
     "sq-ft-to-marla": ["sq ft to marla", ["square foot in marla"]],
     "kanal-to-marla": ["kanal to marla", ["1 kanal to marla", "1 kanal in marla"]],
     "marla-to-sq-yard": ["marla to square yards", ["5 marla in square yards"]],
@@ -175,7 +176,7 @@ describe("keyword round 2: land and weight pages", () => {
       expect(p.tableAllChoices, slug).toBe(true);
       for (const line of p.examples) expect(line, `${slug}: ${line}`).toMatch(/\(272\.25 sq ft marla\).*\(250\).*\(225\)/);
     }
-    expect(get("marla-to-sq-ft").tableRowSet).toEqual([1, 2, 3, 5, 6, 7, 8, 10, 15, 20]);
+    expect(get("marla-to-sq-ft").tableRowSet).toEqual([1, 2, 3, 5, 6, 7, 8, 10, 15, 20, 12]); // sorted when shown
     const lw = get("marla-to-sq-ft").faqs.find((f) => /length and width/.test(f.question));
     expect(lw.answer).toContain("25 ft × 9 ft = 225 sq ft");
     expect(lw.answer).not.toMatch(/society|societies|DHA|Bahria/i);

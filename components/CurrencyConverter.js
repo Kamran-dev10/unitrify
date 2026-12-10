@@ -8,7 +8,7 @@ import ResultBox from "@/components/ResultBox";
 const fieldClass =
   "select-chevron mt-2 h-12 w-full appearance-none rounded-control border border-field bg-surface px-4 text-base outline-none transition-colors focus:border-accent";
 
-// Converts with rates passed in from the server (cached once a day).
+// Converts with rates passed in from the server (refreshed hourly).
 // Nothing is fetched from the browser.
 // Props: rates { CODE: per USD }, currencies [{ code, name }], defaultFrom, defaultTo, defaultAmount
 export default function CurrencyConverter({ rates, currencies, defaultFrom = "USD", defaultTo = "PKR", defaultAmount = "1" }) {

@@ -56,7 +56,7 @@ function IntroAndFormula({ page }) {
   return (
     <section className="mt-10">
       <p className="text-lg leading-relaxed">
-        {page.intro}
+        {page.intro}{" "}
         {category && (
           <>
             For other units, use the{" "}
@@ -121,7 +121,7 @@ export default async function ConverterPage({ params }) {
       <>
         <FeetInchesConverter data={data} />
         {content}
-        <ConversionTable data={data} fromId={page.from} toId={page.to} />
+        <ConversionTable data={data} fromId={page.from} toId={page.to} title={page.tableTitle} />
       </>
     );
   } else {
@@ -138,6 +138,7 @@ export default async function ConverterPage({ params }) {
         tableRows={page.tableRows}
         tableRowSet={page.tableRowSet}
         tableAllChoices={page.tableAllChoices}
+        tableTitle={page.tableTitle}
         tableFrom={page.from}
         tableTo={page.to}
       >

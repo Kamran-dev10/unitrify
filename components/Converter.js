@@ -22,6 +22,7 @@ const selectClass =
 //   tableRows    optional: extra values for the table (added to the usual 1-100 rows)
 //   tableRowSet  optional: the table's full list of values (replaces the usual rows)
 //   tableAllChoices optional: one table column per category setting (e.g. every marla size)
+//   tableTitle   optional: the table's heading (default "<from> to <to> table")
 //   tableFrom / tableTo  optional: show a ConversionTable for this pair.
 //                It follows the marla size (or other category setting) picked here.
 //   children     optional: content shown between the converter and the
@@ -36,6 +37,7 @@ export default function Converter({
   tableRows = [],
   tableRowSet,
   tableAllChoices = false,
+  tableTitle,
   tableFrom,
   tableTo,
   children,
@@ -193,6 +195,7 @@ export default function Converter({
           extraRows={tableRows}
           rowSet={tableRowSet}
           allChoices={tableAllChoices}
+          title={tableTitle}
           compound={compound && COMPOUNDS[compound]?.big === tableTo ? compound : undefined}
         />
       )}

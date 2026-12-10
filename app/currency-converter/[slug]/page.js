@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CURRENCY_PAGES, getTool, relatedToolSlugs } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
-import { convertCurrency, currencyList, formatMoney, TABLE_AMOUNTS } from "@/lib/currency";
+import { convertCurrency, currencyList, fillRates, formatMoney, tableAmounts } from "@/lib/currency";
 import ToolShell from "@/components/ToolShell";
 import CurrencyConverter from "@/components/CurrencyConverter";
 import RatesAttribution, { NoRatesMessage } from "@/components/RatesAttribution";
@@ -30,20 +30,16 @@ export async function generateMetadata({ params }) {
   return buildMetadata({ title: p.title, description: p.metaDescription, path: url(p) });
 }
 
-// FAQs: two with numbers from the cached rates, one fixed per pair.
-function buildFaqs(p, rates) {
+// FAQs: the page's own (rates filled in from the cached rates), or two
+// standard ones with amounts, then one fixed question per pair.
+function buildFaqs(p, data) {
   const [a, b] = p.amounts;
-  const faqs = [];
-  if (rates) {
-    const ab = formatMoney(convertCurrency(a, p.from, p.to, rates));
-    const ba = formatMoney(convertCurrency(b, p.to, p.from, rates));
-    faqs.push(
-      { question: `How much is ${fmtAmount(a)} ${p.from} in ${p.to}?`, answer: `${fmtAmount(a)} ${p.from} is about ${ab} ${p.to} at the latest mid-market rate.` },
-      { question: `How many ${p.from} is ${fmtAmount(b)} ${p.to}?`, answer: `${fmtAmount(b)} ${p.to} is about ${ba} ${p.from} at the latest mid-market rate.` }
-    );
-  }
-  faqs.push(p.extraFaq);
-  return faqs;
+  const answer = (n, from, to) => `${fmtAmount(n)} ${from} is about {${n} ${from}>${to}} ${to} at the latest mid-market rate.`;
+  const forward = { question: `How much is ${fmtAmount(a)} ${p.from} in ${p.to}?`, answer: answer(a, p.from, p.to) };
+  const reverse = { question: `How many ${p.from} is ${fmtAmount(b)} ${p.to}?`, answer: answer(b, p.to, p.from) };
+  return [...(p.faqs ?? [forward]), reverse, p.extraFaq]
+    .map((f) => ({ ...f, answer: fillRates(f.answer, data) }))
+    .filter((f) => f.answer);
 }
 
 export default async function CurrencyPairPage({ params }) {
@@ -90,7 +86,7 @@ export default async function CurrencyPairPage({ params }) {
       {rates && (
         <section className="mt-12">
           <h2 className="text-xl font-semibold tracking-tight">
-            {p.from} to {p.to} table
+            {p.tableTitle ?? `Common amounts in ${p.to}`}
           </h2>
           <div className="mt-4 overflow-x-auto rounded-card border border-line bg-surface shadow-card">
             <table className="w-full min-w-[18rem] border-collapse text-left">
@@ -101,7 +97,7 @@ export default async function CurrencyPairPage({ params }) {
                 </tr>
               </thead>
               <tbody>
-                {TABLE_AMOUNTS.map((n) => (
+                {tableAmounts(p.from).map((n) => (
                   <tr key={n} className="border-b border-line last:border-b-0">
                     <td className="whitespace-nowrap px-5 py-3">
                       {fmtAmount(n)} {p.from}
@@ -114,11 +110,10 @@ export default async function CurrencyPairPage({ params }) {
               </tbody>
             </table>
           </div>
-          <RatesAttribution updatedUtc={data.updatedUtc} />
         </section>
       )}
 
-      <FaqSection faqs={buildFaqs(p, rates)} />
+      <FaqSection faqs={buildFaqs(p, data)} />
     </ToolShell>
   );
 }

@@ -21,7 +21,7 @@ describe("indexing fix: deeper content on thin pages", () => {
       expect(p.tableRowSet.some((v) => v > 10 || !Number.isInteger(v)), path).toBe(true);
       expect(p.faqs.length, path).toBeGreaterThanOrEqual(3);
       expect(p.faqs.length, path).toBeLessThanOrEqual(5);
-      expect(p.updated, path).toBe(DAY);
+      expect(p.updated >= DAY, path).toBe(true); // some changed again later
       for (const text of [p.usage, ...p.examples, ...p.faqs.flatMap((f) => [f.question, f.answer])]) {
         expect(text, path).not.toMatch(/NaN|undefined|Infinity|null/);
       }
@@ -55,7 +55,7 @@ describe("indexing fix: deeper content on thin pages", () => {
     const OTHER = ["/power", "/zameen", "/zameen/acre-to-marla"];
     const changed = new Set([...DEPTH_PATHS.pairs, ...DEPTH_PATHS.numbers, ...DEPTH_PATHS.categories.map((id) => `/${id}`), ...OTHER]);
     for (const e of siteEntries()) {
-      if (changed.has(e.path)) expect(e.lastModified, e.path).toBe(DAY);
+      if (changed.has(e.path)) expect(e.lastModified >= DAY, e.path).toBe(true); // some changed again later
       else expect(e.lastModified, e.path).not.toBe(DAY);
     }
   });

@@ -1,16 +1,19 @@
-import { formatRatesDate } from "@/lib/currency";
+import { formatRatesDateTime } from "@/lib/currency";
 
-// Shown on every page that shows exchange rates.
+// Shown under the result on every page with exchange rates.
+// updatedUtc is the provider's own timestamp, never the build time.
 export default function RatesAttribution({ updatedUtc }) {
   return (
     <div className="mt-4 space-y-1 text-sm text-muted">
-      {updatedUtc && <p>Rates updated: {formatRatesDate(updatedUtc)}</p>}
+      <p>
+        Rate last updated: <time dateTime={new Date(updatedUtc).toISOString()}>{formatRatesDateTime(updatedUtc)}</time>
+      </p>
+      <p>
+        This is the mid-market rate. Banks and exchange companies may add a margin, so cash rates can differ slightly.
+      </p>
       {/* Attribution link required by ExchangeRate-API, kept exactly as given. */}
       <p className="underline">
         <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>
-      </p>
-      <p>
-        These are mid-market reference rates, for information only. Banks and money changers use different rates.
       </p>
     </div>
   );

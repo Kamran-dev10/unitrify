@@ -35,7 +35,7 @@ async function open(page, path) {
 test("homepage loads", async ({ page }) => {
   const errors = watchErrors(page);
   await open(page, "/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Every measurement, one place.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unit converter for every measurement");
   await expect(page.getByRole("main").getByRole("heading", { name: "Popular" })).toBeVisible();
   await expectNoHorizontalScroll(page);
   expect(errors).toEqual([]);
@@ -138,7 +138,9 @@ test("download time: 1 GB at 100 Mbps = 1 min 20 s", async ({ page }) => {
 test("currency: shows a rate, the update time and the attribution link", async ({ page }) => {
   await open(page, "/currency-converter/usd-to-pkr");
   await expect(page.getByText(/1 USD = [\d,.]+ PKR/).first()).toBeVisible();
-  await expect(page.getByText(/Rates updated/).first()).toBeVisible();
+  // The provider's own timestamp, under the result.
+  await expect(page.getByText(/^Rate last updated: \d{1,2} \w+ \d{4}, \d{2}:\d{2} UTC$/)).toBeVisible();
+  await expect(page.getByText("This is the mid-market rate. Banks and exchange companies may add a margin")).toBeVisible();
   const link = page.getByRole("link", { name: "Rates By Exchange Rate API" }).first();
   await expect(link).toHaveAttribute("href", "https://www.exchangerate-api.com");
   await expectNoHorizontalScroll(page);
@@ -599,4 +601,46 @@ test("converter pages: chart link and a closed widget box; pages without them ar
   await expectNoHorizontalScroll(page);
   await open(page, "/length/mm-to-inches");
   await expect(page.locator("[data-page-extras]")).toHaveCount(0);
+});
+
+// ------------------------------------------------------ keywords and rates on the rendered pages
+
+test("keyword pages: every phrase is on the page, none more than 3 times", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { KEYWORD_PAGES, countPhrase } = await import("../keyword-pages.js");
+  const problems = [];
+  for (const [path, phrases] of Object.entries(KEYWORD_PAGES)) {
+    await page.goto(path);
+    // The page's own text: without breadcrumbs, links to other pages and the widget code box.
+    const text = await page.evaluate(() => {
+      const main = document.querySelector("main").cloneNode(true);
+      for (const el of main.querySelectorAll("nav, [data-page-extras], select, script, li a")) el.remove();
+      for (const el of main.querySelectorAll("h1, h2, h3, p, li, td, th")) el.append(" | ");
+      return main.textContent;
+    });
+    const head = `${await page.title()} | ${await page.locator('meta[name="description"]').getAttribute("content")}`;
+    for (const phrase of phrases) {
+      const n = countPhrase(text, phrase);
+      if (n > 3) problems.push(`${path}: "${phrase}" ${n} times`);
+      if (n + countPhrase(head, phrase) === 0) problems.push(`${path}: "${phrase}" is missing`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test("every currency page: update time, margin note, attribution, common amounts", async ({ request }) => {
+  const { CURRENCY_PAGES } = await import("../../lib/tools.js");
+  const { tableAmounts } = await import("../../lib/currency.js");
+  const { updatedUtc } = await (await request.get("/api/rates")).json();
+  const iso = new Date(updatedUtc).toISOString();
+  for (const path of ["/currency-converter", ...CURRENCY_PAGES.map((p) => `/currency-converter/${p.slug}`)]) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toContain("Rate last updated");
+    expect(html, path).toContain(`dateTime="${iso}"`);
+    expect(html, path).toContain("so cash rates can differ slightly");
+    expect(html, path).toContain('<a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>');
+    const p = CURRENCY_PAGES.find((x) => path.endsWith(x.slug));
+    if (p) expect(html.split("<tbody>")[1].split("</tbody>")[0].split("<tr").length - 1, path).toBe(tableAmounts(p.from).length);
+    expect(html.replace(/<script[\s\S]*?<\/script>/g, ""), path).not.toMatch(/\{\d+ [A-Z]{3}>|\{date\}|NaN/);
+  }
 });

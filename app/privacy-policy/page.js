@@ -78,7 +78,7 @@ export default function PrivacyPolicyPage() {
           <a href="https://www.exchangerate-api.com" className="text-accent underline">
             ExchangeRate-API
           </a>
-          . Our server fetches them about once a day; your browser does not contact ExchangeRate-API, and
+          . Our server fetches them about once an hour; your browser does not contact ExchangeRate-API, and
           no information about you is sent to it.
         </p>
       </SimpleSection>
