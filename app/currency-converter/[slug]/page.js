@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { groupCrumbFor } from "@/lib/groups";
 import { notFound } from "next/navigation";
-import { CURRENCY_PAGES, getTool, relatedToolSlugs } from "@/lib/tools";
+import { CURRENCY_PAGES, getTool, relatedToolSlugs, toolPageUrl } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
 import { MARGIN_FAQ, convertCurrency, coversMargin, currencyList, fillRates, formatMoney, isoDay, tableAmounts } from "@/lib/currency";
@@ -19,7 +19,7 @@ export const instant = false;
 
 const tool = getTool("currency-converter");
 const getPage = (slug) => CURRENCY_PAGES.find((p) => p.slug === slug) ?? null;
-const url = (p) => `/currency-converter/${p.slug}`;
+const url = toolPageUrl;
 const fmtAmount = (n) => n.toLocaleString("en-US");
 
 export function generateStaticParams() {

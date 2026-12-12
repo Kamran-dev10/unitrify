@@ -17,3 +17,16 @@ describe("feet and inches", () => {
     expect(feetInchesToCm(5, 4)).toBeCloseTo(162.56, 10);
   });
 });
+
+describe("tool page URLs", async () => {
+  const { CURRENCY_PAGES, NUMBER_PAGES, TOOLS, TOOL_PAGES, toolPageUrl } = await import("../lib/tools.js");
+  it("every tool pair page, from any list, has a real URL", () => {
+    for (const p of [...CURRENCY_PAGES, ...NUMBER_PAGES, ...TOOL_PAGES]) {
+      expect(toolPageUrl(p), p.slug).toMatch(new RegExp(`^/(${TOOLS.map((t) => t.id).join("|")})/[a-z0-9-]+$`));
+    }
+    expect(toolPageUrl(CURRENCY_PAGES[0])).toBe("/currency-converter/usd-to-pkr");
+  });
+  it("refuses to build an address without a tool", () => {
+    expect(() => toolPageUrl({ slug: "usd-to-pkr" })).toThrow();
+  });
+});

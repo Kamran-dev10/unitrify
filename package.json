@@ -10,6 +10,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "chart-images": "node --env-file-if-exists=.env.local scripts/chart-images.mjs",
+    "check-links": "node scripts/check-links.mjs",
     "indexnow": "node --env-file-if-exists=.env.local scripts/indexnow.mjs",
     "test:e2e": "npm run build && playwright test"
   },

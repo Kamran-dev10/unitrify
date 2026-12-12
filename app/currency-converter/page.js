@@ -1,5 +1,5 @@
 import { groupCrumbFor } from "@/lib/groups";
-import { getTool, CURRENCY_PAGES } from "@/lib/tools";
+import { getTool, CURRENCY_PAGES, toolPageUrl } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { getRates } from "@/lib/currency-rates";
 import { currencyList, isoDay } from "@/lib/currency";
@@ -16,7 +16,7 @@ export const metadata = buildMetadata({ title: tool.title, description: tool.met
 
 export default async function CurrencyConverterPage() {
   const data = await getRates();
-  const pairs = CURRENCY_PAGES.map((p) => ({ ...p, href: `/currency-converter/${p.slug}` }));
+  const pairs = CURRENCY_PAGES.map((p) => ({ ...p, href: toolPageUrl(p) }));
 
   return (
     <ToolShell

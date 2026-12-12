@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { groupCrumbFor } from "@/lib/groups";
 import { notFound } from "next/navigation";
-import { NUMBER_PAGES, getTool, relatedToolSlugs } from "@/lib/tools";
+import { NUMBER_PAGES, getTool, relatedToolSlugs, toolPageUrl } from "@/lib/tools";
 import { buildMetadata } from "@/lib/seo";
 import { baseName } from "@/lib/number-base";
 import ToolShell from "@/components/ToolShell";
@@ -15,7 +15,7 @@ export const instant = false;
 
 const tool = getTool("number-converter");
 const getPage = (slug) => NUMBER_PAGES.find((p) => p.slug === slug) ?? null;
-const url = (p) => `/number-converter/${p.slug}`;
+const url = toolPageUrl;
 
 export function generateStaticParams() {
   return NUMBER_PAGES.map((p) => ({ slug: p.slug }));
